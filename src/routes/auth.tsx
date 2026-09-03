@@ -12,6 +12,7 @@ const searchSchema = z.object({
   mode: z.enum(["login", "register"]).optional(),
 });
 
+
 export const Route = createFileRoute("/auth")({
   validateSearch: searchSchema,
   beforeLoad: async () => {
@@ -31,7 +32,71 @@ function AuthPage() {
   const [fullName, setFullName] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [confirmationSent, setConfirmationSent] = useState(false);
   const navigate = useNavigate();
+
+  if (confirmationSent) {
+  return (
+    <div className="grid min-h-screen lg:grid-cols-2">
+      <div className="relative hidden bg-gradient-dark p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <Link to="/" className="flex items-center gap-2">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-primary">
+            <Sparkles className="h-5 w-5" />
+          </span>
+          <span className="text-lg font-bold">ContentNaija AI</span>
+        </Link>
+
+        <div>
+          <h2 className="text-3xl font-bold leading-tight">
+            "Finally, an AI that actually sounds Nigerian."
+          </h2>
+
+          <p className="mt-4 text-white/70">
+            — Ifeoma N., Founder of Ifeoma Beauty
+          </p>
+        </div>
+
+        <div className="text-sm text-white/50">
+          © {new Date().getFullYear()} ContentNaija AI
+        </div>
+      </div>
+
+      <div className="flex items-center justify-center p-6 sm:p-12">
+        <div className="w-full max-w-sm text-center">
+          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-primary/10">
+            <Sparkles className="h-7 w-7 text-primary" />
+          </div>
+
+          <h1 className="mt-6 text-2xl font-bold">
+            Check your email
+          </h1>
+
+          <p className="mt-3 text-sm text-muted-foreground">
+            We've sent a confirmation link to
+          </p>
+
+          <p className="mt-1 font-medium">
+            {email}
+          </p>
+
+          <p className="mt-4 text-sm text-muted-foreground">
+            Click the link in the email to confirm your account
+            and finish signing up.
+          </p>
+
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-6 w-full"
+            onClick={() => setConfirmationSent(false)}
+          >
+            Back to sign in
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
   function savePostLoginRedirect(): string {
     const pendingInvite = typeof window !== "undefined" ? sessionStorage.getItem("pending_invite") : null;
@@ -46,15 +111,23 @@ function AuthPage() {
     try {
       const redirectPath = savePostLoginRedirect();
       if (mode === "register") {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/auth/callback`,
-            data: { full_name: fullName },
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          data: { full_name: fullName },
           },
         });
+
         if (error) throw error;
+
+        if (!data.session) {
+          setConfirmationSent(true);
+          toast.success("Check your email to confirm your account.");
+          return;
+        }
+
         toast.success("Account created! Welcome 🎉");
         navigate({ to: redirectPath });
       } else {
