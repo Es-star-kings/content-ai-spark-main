@@ -14,8 +14,10 @@ export const Route = createFileRoute("/auth/callback")({
   component: AuthCallback,
 });
 
-function isSafeRelativePath(p: string | null | undefined): p is string {
-  return !!p && p.startsWith("/") && !p.startsWith("//");
+function isSafeRelativePath(
+  path: string | null | undefined,
+): path is string {
+  return !!path && path.startsWith("/") && !path.startsWith("//");
 }
 
 function AuthCallback() {
@@ -25,36 +27,91 @@ function AuthCallback() {
   useEffect(() => {
     let cancelled = false;
 
-    async function resolveDestination(): Promise<string> {
-      const stored = typeof window !== "undefined" ? sessionStorage.getItem("post_login_redirect") : null;
-      if (isSafeRelativePath(stored)) {
-        sessionStorage.removeItem("post_login_redirect");
-        return stored;
-      }
-      const pendingInvite = typeof window !== "undefined" ? sessionStorage.getItem("pending_invite") : null;
-      if (pendingInvite) return `/invite/${pendingInvite}`;
-      return "/dashboard";
-    }
+    async function finishAuth() {
+      try {
+        const url = new URL(window.location.href);
 
-    async function go() {
-      // Give supabase-js up to ~10s to hydrate the session that lovable OAuth just set.
-      for (let i = 0; i < 20 && !cancelled; i++) {
-        const { data } = await supabase.auth.getSession();
-        if (data.session) {
-          const dest = await resolveDestination();
-          toast.success("Signed in");
-          navigate({ to: dest, replace: true });
-          return;
+        // Handle OAuth errors returned by Supabase.
+        const error = url.searchParams.get("error");
+        const errorDescription = url.searchParams.get("error_description");
+
+        if (error) {
+          throw new Error(
+            errorDescription
+              ? decodeURIComponent(errorDescription)
+              : error,
+          );
         }
-        await new Promise((r) => setTimeout(r, 500));
+
+        // PKCE returns an authorization code.
+        const code = url.searchParams.get("code");
+
+        if (code) {
+          const { error: exchangeError } =
+            await supabase.auth.exchangeCodeForSession(code);
+
+          if (exchangeError) {
+            throw exchangeError;
+          }
+        }
+
+        // Confirm that the session now exists.
+        const { data, error: sessionError } =
+          await supabase.auth.getSession();
+
+        if (sessionError) {
+          throw sessionError;
+        }
+
+        if (!data.session) {
+          throw new Error(
+            "Sign-in completed but no session was created. Please try again.",
+          );
+        }
+
+        if (cancelled) return;
+
+        const storedRedirect =
+          sessionStorage.getItem("post_login_redirect");
+
+        sessionStorage.removeItem("post_login_redirect");
+
+        const destination = isSafeRelativePath(storedRedirect)
+          ? storedRedirect
+          : "/dashboard";
+
+        toast.success("Signed in successfully");
+
+        navigate({
+          to: destination,
+          replace: true,
+        });
+      } catch (err) {
+        if (cancelled) return;
+
+        console.error("OAuth callback error:", err);
+
+        const errorMessage =
+          err instanceof Error
+            ? err.message
+            : "We couldn't complete sign in.";
+
+        setMessage(errorMessage);
+        toast.error(errorMessage);
+
+        setTimeout(() => {
+          if (!cancelled) {
+            navigate({
+              to: "/auth",
+              replace: true,
+            });
+          }
+        }, 2500);
       }
-      if (cancelled) return;
-      setMessage("We couldn't complete sign in. Please try again.");
-      toast.error("Sign in didn't complete — please try again");
-      setTimeout(() => navigate({ to: "/auth", replace: true }), 1500);
     }
 
-    void go();
+    void finishAuth();
+
     return () => {
       cancelled = true;
     };
@@ -66,8 +123,12 @@ function AuthCallback() {
         <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-primary">
           <Sparkles className="h-6 w-6 text-primary-foreground" />
         </span>
+
         <Loader2 className="h-6 w-6 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">{message}</p>
+
+        <p className="text-sm text-muted-foreground">
+          {message}
+        </p>
       </div>
     </div>
   );
