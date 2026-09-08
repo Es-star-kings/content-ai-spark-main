@@ -9,6 +9,7 @@ import { listHistory, toggleFavorite, deleteHistoryItem, createShareLink, update
 import { previewText, exportPDF, exportCalendarICS } from "@/lib/exporters";
 import { History as HistoryIcon, Star, Trash2, Copy, Search, Check, Download, Calendar as CalIcon, Share2, Clock } from "lucide-react";
 import { toast } from "sonner";
+import { LockedAction } from "@/components/FeatureGate";
 
 
 export const Route = createFileRoute("/_authenticated/history")({
@@ -169,12 +170,16 @@ function HistoryPage() {
                       <CalIcon className="h-4 w-4" />
                     </Button>
                   )}
-                  <Button size="sm" variant="ghost" onClick={() => share(r.id)} title="Share link">
-                    <Share2 className="h-4 w-4" />
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => schedule(r.id)} title="Schedule">
-                    <Clock className="h-4 w-4" />
-                  </Button>
+                  <LockedAction feature="shareable_links">
+                    <Button size="sm" variant="ghost" onClick={() => share(r.id)} title="Share link">
+                      <Share2 className="h-4 w-4" />
+                    </Button>
+                  </LockedAction>
+                  <LockedAction feature="scheduling">
+                    <Button size="sm" variant="ghost" onClick={() => schedule(r.id)} title="Schedule">
+                      <Clock className="h-4 w-4" />
+                    </Button>
+                  </LockedAction>
                   <Button size="sm" variant="ghost" onClick={() => { if (confirm("Delete this generation?")) delMut.mutate(r.id); }} title="Delete">
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>

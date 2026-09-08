@@ -9,6 +9,11 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { listBrands, createBrand, updateBrand, deleteBrand, setActiveBrand } from "@/lib/generators.functions";
 import { Plus, Star, Trash2, Pencil, Check, X } from "lucide-react";
+import {
+  useSubscriptionTier,
+  getBrandLimitForTier,
+  LockedAction,
+} from "@/components/FeatureGate";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/brands")({
@@ -36,6 +41,8 @@ function BrandsPage() {
   const setActive = useServerFn(setActiveBrand);
 
   const { data, refetch, isLoading } = useQuery({ queryKey: ["brands"], queryFn: () => list() });
+  const tier = useSubscriptionTier();
+  const brandLimit = getBrandLimitForTier(tier);
   const [editing, setEditing] = useState<BrandForm | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -81,9 +88,33 @@ function BrandsPage() {
           <p className="text-sm text-muted-foreground">Manage multiple brand profiles. The active brand is used for all generations.</p>
         </div>
         {!editing && (
-          <Button onClick={() => setEditing({ ...empty })} className="gap-1.5">
-            <Plus className="h-4 w-4" /> New brand
-          </Button>
+          <div>
+            {brandLimit !== null && (data?.brands.length ?? 0) >= brandLimit ? (
+              <div className="space-y-2">
+                <div className="flex items-start gap-3">
+                  <Button onClick={() => {}} className="gap-1.5" disabled>
+                    <Plus className="h-4 w-4" /> New brand
+                  </Button>
+                  <div className="text-xs text-muted-foreground">{(data?.brands.length ?? 0)} of {brandLimit} brands used</div>
+                </div>
+                <LockedAction feature="brand_kits">
+                  <span />
+                </LockedAction>
+              </div>
+            ) : (
+              <div>
+                <Button onClick={() => setEditing({ ...empty })} className="gap-1.5">
+                  <Plus className="h-4 w-4" /> New brand
+                </Button>
+                {brandLimit !== null && (
+                  <div className="text-xs text-muted-foreground mt-1">{(data?.brands.length ?? 0)} of {brandLimit} brands used</div>
+                )}
+                {brandLimit === null && (
+                  <div className="text-xs text-muted-foreground mt-1">Unlimited brands for your tier</div>
+                )}
+              </div>
+            )}
+          </div>
         )}
       </div>
 

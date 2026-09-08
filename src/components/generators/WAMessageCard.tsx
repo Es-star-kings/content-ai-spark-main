@@ -37,7 +37,7 @@ export function WAMessageCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         {label ? (
           <span className="text-xs font-semibold uppercase tracking-wider text-primary">{label}</span>
-        ) : <span />}
+        ) : (<span />)}
         <div className="flex flex-wrap items-center gap-1">
           <Button size="sm" variant="ghost" onClick={copy} title="Copy">
             {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}

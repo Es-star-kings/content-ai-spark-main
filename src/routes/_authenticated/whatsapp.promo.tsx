@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { generateWAPromo, type WAPromoOutput } from "@/lib/generators.functions";
 import { Wand2, Loader2, Tag } from "lucide-react";
+import { LockedAction } from "@/components/FeatureGate";
 import { toast } from "sonner";
 import { GeneratorShell, GeneratorEmpty, GeneratorSkeleton } from "@/components/generators/GeneratorShell";
 import { WAMessageCard, WA_TONES } from "@/components/generators/WAMessageCard";
@@ -67,10 +68,12 @@ function Page() {
         <div><Label htmlFor="pidgin" className="text-sm">Mix in Naija pidgin</Label></div>
         <Switch id="pidgin" checked={includePidgin} onCheckedChange={setIncludePidgin} />
       </div>
-      <Button type="submit" className="h-11 w-full bg-gradient-primary text-primary-foreground" disabled={m.isPending}>
-        {m.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
-        Generate promotions
-      </Button>
+      <LockedAction feature="whatsapp_promo">
+        <Button type="submit" className="h-11 w-full bg-gradient-primary text-primary-foreground" disabled={m.isPending}>
+          {m.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
+          Generate promotions
+        </Button>
+      </LockedAction>
     </form>
   );
 

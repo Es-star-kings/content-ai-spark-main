@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Instagram, MessageCircle, FileImage, CalendarDays, ArrowRight, ImageIcon, Rocket } from "lucide-react";
+import { Instagram, MessageCircle, FileImage, CalendarDays, ArrowRight, ImageIcon, Rocket, Lock } from "lucide-react";
+import { useSubscriptionTier } from "@/components/FeatureGate";
+import { canAccessFeature, getRequiredTierForFeature } from "@/lib/entitlements";
 
 
 export const Route = createFileRoute("/_authenticated/generate/")({
@@ -17,6 +19,8 @@ const tools = [
 ] as const;
 
 function GenerateHub() {
+  const tier = useSubscriptionTier();
+
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-8">
       <div className="mb-8">
@@ -35,6 +39,25 @@ function GenerateHub() {
                 <Rocket className="h-3 w-3" /> Soon
               </span>
             )}
+            {/* Show small lock badge for premium items */}
+            {(() => {
+              const featureMap: Record<string, string | null> = {
+                "/generate/flyer": "flyer_copy",
+                "/generate/calendar": "content_calendar",
+                "/generate/image": "image_generation",
+                "/generate/instagram": null,
+                "/generate/whatsapp": null,
+              };
+              const feature = featureMap[t.to];
+              if (!feature) return null;
+              const allowed = canAccessFeature(tier, feature as any);
+              if (allowed) return null;
+              const req = getRequiredTierForFeature(feature as any);
+              const label = req === "agency" ? "Agency" : "Pro";
+              return (
+                <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase text-amber-700"><Lock className="h-3 w-3" /> {label}</span>
+              );
+            })()}
             {"highlight" in t && t.highlight && (
               <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-primary">
                 New

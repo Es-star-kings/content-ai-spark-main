@@ -126,18 +126,19 @@ export const Route = createFileRoute("/api/public/paystack/webhook")({
                   handled = true;
                 } else {
                   const { error: applyError } = await supabaseAdmin.rpc(
-                    "apply_successful_payment",
-                    {
-                      _reference: reference,
-                      _paystack_transaction_id: eventData["id"]
-                        ? String(eventData["id"])
-                        : null,
-                      _paystack_customer_code: customerCode,
-                      _channel: eventData["channel"] ?? null,
-                      _paid_at: eventData["paid_at"] ?? new Date().toISOString(),
-                      _raw: eventData,
-                    } as any,
-                  );
+  "apply_successful_payment",
+  {
+    _reference: reference,
+    _paystack_transaction_id: eventData["id"]
+      ? String(eventData["id"])
+      : null,
+    _paystack_customer_code: customerCode,
+    _paystack_subscription_code: subscriptionCode,
+    _channel: eventData["channel"] ?? null,
+    _paid_at: eventData["paid_at"] ?? new Date().toISOString(),
+    _raw: eventData,
+  } as any,
+);
                   if (applyError) throw new Error(applyError.message);
                   outcome = "processed";
                   handled = true;
@@ -163,7 +164,7 @@ export const Route = createFileRoute("/api/public/paystack/webhook")({
               if (renewError) throw new Error(renewError.message);
               outcome = renewed === true ? "processed" : "ignored";
             }
-          } else if (
+                    } else if (
             eventType === "subscription.create" ||
             eventType === "subscription.not_renew" ||
             eventType === "subscription.disable" ||
@@ -185,7 +186,11 @@ export const Route = createFileRoute("/api/public/paystack/webhook")({
                 _period_end: periodEnd,
               } as any,
             );
-            if (subError) throw new Error(subError.message);
+
+            if (subError) {
+              throw new Error(subError.message);
+            }
+
             outcome = applied === true ? "processed" : "ignored";
           } else {
             outcome = "ignored";

@@ -10,6 +10,7 @@ import { listScheduled, updateSchedule, setContentStatus } from "@/lib/generator
 import { previewText } from "@/lib/exporters";
 import { Calendar as CalIcon, ChevronLeft, ChevronRight, FileEdit, Clock, CheckCircle2, X } from "lucide-react";
 import { toast } from "sonner";
+import { FeatureGate } from "@/components/FeatureGate";
 
 export const Route = createFileRoute("/_authenticated/schedule")({
   head: () => ({ meta: [{ title: "Schedule — ContentNaija AI" }] }),
@@ -265,28 +266,45 @@ function SchedulePage() {
           <DialogHeader>
             <DialogTitle>Schedule post</DialogTitle>
           </DialogHeader>
+
           {editing && (
             <div className="space-y-3">
               <p className="line-clamp-3 rounded-md bg-muted p-2 text-xs">
                 {previewText(editing.generator_type, editing.output ?? {})}
               </p>
+
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="text-xs font-medium">Date</label>
-                  <Input type="date" value={editDate} onChange={(e) => setEditDate(e.target.value)} />
+                  <Input
+                    type="date"
+                    value={editDate}
+                    onChange={(e) => setEditDate(e.target.value)}
+                  />
                 </div>
+
                 <div>
                   <label className="text-xs font-medium">Time (UTC)</label>
-                  <Input type="time" value={editTime} onChange={(e) => setEditTime(e.target.value)} />
+                  <Input
+                    type="time"
+                    value={editTime}
+                    onChange={(e) => setEditTime(e.target.value)}
+                  />
                 </div>
               </div>
+
               <div>
                 <label className="text-xs font-medium">Status</label>
                 <Select
                   value={editing.status}
-                  onValueChange={(v) => setEditing({ ...editing, status: v })}
+                  onValueChange={(v) =>
+                    setEditing({ ...editing, status: v })
+                  }
                 >
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+
                   <SelectContent>
                     <SelectItem value="draft">Draft</SelectItem>
                     <SelectItem value="scheduled">Scheduled</SelectItem>
@@ -296,13 +314,18 @@ function SchedulePage() {
               </div>
             </div>
           )}
+
           <DialogFooter className="flex-row justify-between gap-2 sm:justify-between">
-            {editing?.scheduled_for ? (
-              <Button variant="ghost" onClick={() => unschedule(editing!.id)} disabled={updMut.isPending}>
-                <X className="mr-1 h-4 w-4" /> Unschedule
-              </Button>
-            ) : <span />}
-            <Button onClick={save} disabled={updMut.isPending}>
+            <Button
+              variant="ghost"
+              onClick={() => editing && unschedule(editing.id)}
+              disabled={updMut.isPending || !editing}
+            >
+              <X className="mr-1 h-4 w-4" />
+              Unschedule
+            </Button>
+
+            <Button onClick={save} disabled={updMut.isPending || !editing}>
               {updMut.isPending ? "Saving…" : "Save"}
             </Button>
           </DialogFooter>

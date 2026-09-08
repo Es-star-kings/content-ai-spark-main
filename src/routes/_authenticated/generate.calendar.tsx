@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { generateCalendar, type CalendarOutput } from "@/lib/generators.functions";
 import { Wand2, Copy, Check, Loader2, CalendarDays } from "lucide-react";
+import { LockedAction } from "@/components/FeatureGate";
 import { toast } from "sonner";
 import { GeneratorShell, GeneratorEmpty, GeneratorSkeleton } from "@/components/generators/GeneratorShell";
 
@@ -97,10 +98,12 @@ function CalendarGen() {
           </Select>
         </div>
       </div>
-      <Button type="submit" className="h-11 w-full bg-gradient-primary text-primary-foreground" disabled={mutation.isPending}>
-        {mutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
-        Build calendar
-      </Button>
+      <LockedAction feature="content_calendar">
+        <Button type="submit" className="h-11 w-full bg-gradient-primary text-primary-foreground" disabled={mutation.isPending}>
+          {mutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
+          Build calendar
+        </Button>
+      </LockedAction>
     </form>
   );
 

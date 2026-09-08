@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { generateWAFollowUp, type WAFollowUpOutput } from "@/lib/generators.functions";
 import { Wand2, Loader2, Reply } from "lucide-react";
+import { LockedAction } from "@/components/FeatureGate";
 import { toast } from "sonner";
 import { GeneratorShell, GeneratorEmpty, GeneratorSkeleton } from "@/components/generators/GeneratorShell";
 import { WAMessageCard } from "@/components/generators/WAMessageCard";
@@ -64,10 +65,12 @@ function Page() {
           <SelectContent>{TONES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
         </Select>
       </div>
-      <Button type="submit" className="h-11 w-full bg-gradient-primary text-primary-foreground" disabled={m.isPending}>
-        {m.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
-        Generate follow-ups
-      </Button>
+      <LockedAction feature="whatsapp_followup">
+        <Button type="submit" className="h-11 w-full bg-gradient-primary text-primary-foreground" disabled={m.isPending}>
+          {m.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
+          Generate follow-ups
+        </Button>
+      </LockedAction>
     </form>
   );
 

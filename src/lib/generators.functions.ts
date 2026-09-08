@@ -1,9 +1,16 @@
-import { createServerFn } from "@tanstack/react-start";
+import { createMiddleware, createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { chatCompletion, generateImageBytes } from "./ai-gateway.server";
 import { withGenerationCredit } from "./generation-credit";
+import { resolvePaystackPlanCode } from "./config.server";
 import { createClient } from "@supabase/supabase-js";
+import {
+  getActiveSubscriptionTier,
+  getBrandKitLimitForTier,
+  requireFeatureAccess,
+  type Feature,
+} from "./entitlements";
 
 // ---------- Shared helpers ----------
 async function saveGeneratedContent({
@@ -70,6 +77,28 @@ function parseJSON<T>(raw: string): T {
   }
 }
 
+export const getCurrentSubscriptionTier = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const tier = await getActiveSubscriptionTier(context.supabase, context.userId);
+    return { tier };
+  });
+
+export function withFeatureAccess(feature: Feature) {
+  return createMiddleware({ type: "function" })
+    .middleware([requireSupabaseAuth])
+    .server(async ({ next, context }) => {
+      const { supabase, userId } = context as { supabase: any; userId: string };
+      const currentTier = await requireFeatureAccess({ supabase, userId, feature });
+      return await next({
+        context: {
+          ...context,
+          currentTier,
+        },
+      });
+    });
+}
+
 async function loadBrand(supabase: any, userId: string): Promise<{ data: any; brandId: string | null }> {
   const { data: profile } = await supabase
     .from("profiles")
@@ -112,7 +141,7 @@ const CaptionInput = z.object({
 export type CaptionOutput = { captions: Array<{ text: string; hashtags: string[] }> };
 
 export const generateCaption = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, withGenerationCredit])
+  .middleware([requireSupabaseAuth, withFeatureAccess("instagram_captions"), withGenerationCredit])
   .inputValidator((input: unknown) => CaptionInput.parse(input))
   .handler(async ({ data, context }): Promise<CaptionOutput & { remaining: number | null }> => {
     const { supabase, userId } = context;
@@ -167,7 +196,7 @@ export type WhatsAppOutput = {
 };
 
 export const generateWhatsApp = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, withGenerationCredit])
+  .middleware([requireSupabaseAuth, withFeatureAccess("whatsapp_broadcasts"), withGenerationCredit])
   .inputValidator((input: unknown) => WhatsAppInput.parse(input))
   .handler(async ({ data, context }): Promise<WhatsAppOutput & { remaining: number | null }> => {
     const { supabase, userId } = context;
@@ -227,7 +256,7 @@ export type FlyerOutput = {
 };
 
 export const generateFlyer = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, withGenerationCredit])
+  .middleware([requireSupabaseAuth, withFeatureAccess("flyer_copy"), withGenerationCredit])
   .inputValidator((input: unknown) => FlyerInput.parse(input))
   .handler(async ({ data, context }): Promise<FlyerOutput & { remaining: number | null }> => {
     const { supabase, userId } = context;
@@ -287,7 +316,7 @@ export type CalendarOutput = {
 };
 
 export const generateCalendar = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, withGenerationCredit])
+  .middleware([requireSupabaseAuth, withFeatureAccess("content_calendar"), withGenerationCredit])
   .inputValidator((input: unknown) => CalendarInput.parse(input))
   .handler(async ({ data, context }): Promise<CalendarOutput & { remaining: number | null }> => {
     const { supabase, userId } = context;
@@ -334,7 +363,7 @@ const ImageInput = z.object({
 export type ImageOutput = { url: string; path: string; prompt: string };
 
 export const generateImage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, withGenerationCredit])
+  .middleware([requireSupabaseAuth, withFeatureAccess("image_generation"), withGenerationCredit])
   .inputValidator((input: unknown) => ImageInput.parse(input))
   .handler(async ({ data, context }): Promise<ImageOutput & { remaining: number | null }> => {
     const { supabase, userId } = context;
@@ -677,6 +706,25 @@ export const createBrand = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => BrandInput.parse(input))
   .handler(async ({ data, context }) => {
+    const currentTier = await requireFeatureAccess({
+      supabase: context.supabase,
+      userId: context.userId,
+      feature: "brand_kits",
+    });
+
+    const limit = getBrandKitLimitForTier(currentTier);
+    if (limit !== null) {
+      const { count, error: countError } = await context.supabase
+        .from("brands")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", context.userId);
+
+      if (countError) throw new Error(countError.message);
+      if ((count ?? 0) >= limit) {
+        throw new Error("Brand kit limit reached for your current plan. Upgrade to add more brands.");
+      }
+    }
+
     const patch: any = { ...data, user_id: context.userId };
     if (patch.brand_color && !patch.brand_color.startsWith("#")) patch.brand_color = "#" + patch.brand_color;
     const { data: row, error } = await context.supabase.from("brands").insert(patch).select("id").single();
@@ -887,6 +935,12 @@ export const createShareLink = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => CreateShareInput.parse(input))
   .handler(async ({ data, context }) => {
+    await requireFeatureAccess({
+      supabase: context.supabase,
+      userId: context.userId,
+      feature: "shareable_links",
+    });
+
     const { supabase, userId } = context;
     const { data: row, error: chk } = await supabase
       .from("generated_content")
@@ -1016,6 +1070,12 @@ export const updateSchedule = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => UpdateScheduleInput.parse(input))
   .handler(async ({ data, context }) => {
+    await requireFeatureAccess({
+      supabase: context.supabase,
+      userId: context.userId,
+      feature: "scheduling",
+    });
+
     const patch: any = { scheduled_for: data.scheduled_for };
     patch.status = data.status ?? (data.scheduled_for ? "scheduled" : "draft");
     const { error } = await context.supabase
@@ -1035,6 +1095,12 @@ export const setContentStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => SetStatusInput.parse(input))
   .handler(async ({ data, context }) => {
+    await requireFeatureAccess({
+      supabase: context.supabase,
+      userId: context.userId,
+      feature: "scheduling",
+    });
+
     const { error } = await context.supabase
       .from("generated_content")
       .update({ status: data.status } as any)
@@ -1068,6 +1134,12 @@ export const createWorkspace = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => CreateWorkspaceInput.parse(input))
   .handler(async ({ data, context }) => {
+    await requireFeatureAccess({
+      supabase: context.supabase,
+      userId: context.userId,
+      feature: "team_workspaces",
+    });
+
     const { supabase } = context;
     const { data: ws, error } = await supabase.rpc("create_workspace_with_owner" as any, { _name: data.name });
     if (error) throw new Error(error.message);
@@ -1079,6 +1151,12 @@ export const renameWorkspace = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => RenameWorkspaceInput.parse(input))
   .handler(async ({ data, context }) => {
+    await requireFeatureAccess({
+      supabase: context.supabase,
+      userId: context.userId,
+      feature: "team_workspaces",
+    });
+
     const { error } = await context.supabase.from("workspaces").update({ name: data.name } as any).eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -1089,6 +1167,12 @@ export const deleteWorkspace = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => DeleteWorkspaceInput.parse(input))
   .handler(async ({ data, context }) => {
+    await requireFeatureAccess({
+      supabase: context.supabase,
+      userId: context.userId,
+      feature: "team_workspaces",
+    });
+
     const { error } = await context.supabase.from("workspaces").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -1146,6 +1230,12 @@ export const inviteToWorkspace = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => InviteInput.parse(input))
   .handler(async ({ data, context }) => {
+    await requireFeatureAccess({
+      supabase: context.supabase,
+      userId: context.userId,
+      feature: "team_workspaces",
+    });
+
     const token = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "").slice(0, 8);
     const { data: row, error } = await context.supabase
       .from("workspace_invitations")
@@ -1167,6 +1257,12 @@ export const revokeInvitation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => RevokeInput.parse(input))
   .handler(async ({ data, context }) => {
+    await requireFeatureAccess({
+      supabase: context.supabase,
+      userId: context.userId,
+      feature: "team_workspaces",
+    });
+
     const { error } = await context.supabase.from("workspace_invitations").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -1180,6 +1276,12 @@ export const updateMemberRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => UpdateMemberRoleInput.parse(input))
   .handler(async ({ data, context }) => {
+    await requireFeatureAccess({
+      supabase: context.supabase,
+      userId: context.userId,
+      feature: "team_workspaces",
+    });
+
     const { error } = await context.supabase
       .from("workspace_members")
       .update({ role: data.role } as any)
@@ -1193,6 +1295,12 @@ export const removeMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => RemoveMemberInput.parse(input))
   .handler(async ({ data, context }) => {
+    await requireFeatureAccess({
+      supabase: context.supabase,
+      userId: context.userId,
+      feature: "team_workspaces",
+    });
+
     const { error } = await context.supabase.from("workspace_members").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -1261,7 +1369,7 @@ const WABroadcastInput = z.object({
 });
 export type WABroadcastOutput = { messages: Array<{ label: string; body: string }> };
 export const generateWABroadcast = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, withGenerationCredit])
+  .middleware([requireSupabaseAuth, withFeatureAccess("whatsapp_broadcasts"), withGenerationCredit])
   .inputValidator((input: unknown) => WABroadcastInput.parse(input))
   .handler(async ({ data, context }): Promise<WABroadcastOutput & { remaining: number | null }> => {
     const { supabase, userId } = context;
@@ -1301,7 +1409,7 @@ const WAStatusInput = z.object({
 });
 export type WAStatusOutput = { statuses: Array<{ body: string }> };
 export const generateWAStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, withGenerationCredit])
+  .middleware([requireSupabaseAuth, withFeatureAccess("whatsapp_status"), withGenerationCredit])
   .inputValidator((input: unknown) => WAStatusInput.parse(input))
   .handler(async ({ data, context }): Promise<WAStatusOutput & { remaining: number | null }> => {
     const { supabase, userId } = context;
@@ -1336,7 +1444,7 @@ const WAFollowUpInput = z.object({
 });
 export type WAFollowUpOutput = { messages: Array<{ label: string; body: string }> };
 export const generateWAFollowUp = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, withGenerationCredit])
+  .middleware([requireSupabaseAuth, withFeatureAccess("whatsapp_followup"), withGenerationCredit])
   .inputValidator((input: unknown) => WAFollowUpInput.parse(input))
   .handler(async ({ data, context }): Promise<WAFollowUpOutput & { remaining: number | null }> => {
     const { supabase, userId } = context;
@@ -1374,7 +1482,7 @@ const WAPromoInput = z.object({
 });
 export type WAPromoOutput = { messages: Array<{ label: string; body: string }> };
 export const generateWAPromo = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, withGenerationCredit])
+  .middleware([requireSupabaseAuth, withFeatureAccess("whatsapp_promo"), withGenerationCredit])
   .inputValidator((input: unknown) => WAPromoInput.parse(input))
   .handler(async ({ data, context }): Promise<WAPromoOutput & { remaining: number | null }> => {
     const { supabase, userId } = context;
@@ -1425,7 +1533,7 @@ export type WAHolidayOutput = {
   hashtags: string[];
 };
 export const generateWAHoliday = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, withGenerationCredit])
+  .middleware([requireSupabaseAuth, withFeatureAccess("whatsapp_holiday"), withGenerationCredit])
   .inputValidator((input: unknown) => WAHolidayInput.parse(input))
   .handler(async ({ data, context }): Promise<WAHolidayOutput & { remaining: number | null }> => {
     const { supabase, userId } = context;
@@ -1502,6 +1610,11 @@ export const initializePaystackPayment = createServerFn({ method: "POST" })
     }
     const email = userData.user.email;
 
+    const paystackPlanCode = resolvePaystackPlanCode({
+      tier: data.tier,
+      billingCycle: data.billingCycle,
+    });
+
     // Amount is resolved ONLY from the plans table — never from the client.
     const { data: plan, error: planError } = await supabase
       .from("subscription_plans")
@@ -1536,7 +1649,11 @@ export const initializePaystackPayment = createServerFn({ method: "POST" })
         amount_kobo: amount,
         currency: "NGN",
         status: "pending",
-        metadata: { plan_name: plan.name, email },
+        metadata: {
+          plan_name: plan.name,
+          email,
+          paystack_plan_code: paystackPlanCode,
+        },
       });
 
     if (txError) {
@@ -1558,7 +1675,13 @@ export const initializePaystackPayment = createServerFn({ method: "POST" })
           currency: "NGN",
           reference,
           callback_url: `${appUrl}/payment/callback`,
-          metadata: { user_id: userId, tier: data.tier, billing_cycle: data.billingCycle },
+          plan: paystackPlanCode,
+          metadata: {
+            user_id: userId,
+            tier: data.tier,
+            billing_cycle: data.billingCycle,
+            plan_code: paystackPlanCode,
+          },
         }),
       });
       result = await response.json();
@@ -1614,7 +1737,7 @@ export const verifyPaystackPayment = createServerFn({ method: "POST" })
     // 1. The reference must be one WE created, for THIS user.
     const { data: localTx, error: localTxError } = await supabaseAdmin
       .from("payment_transactions")
-      .select("id, user_id, reference, tier, billing_cycle, amount_kobo, currency, status")
+      .select("id, user_id, reference, tier, billing_cycle, amount_kobo, currency, status, paystack_customer_code, paystack_subscription_code")
       .eq("reference", reference)
       .maybeSingle();
 
@@ -1677,6 +1800,22 @@ export const verifyPaystackPayment = createServerFn({ method: "POST" })
       await fail("amount_mismatch", "The payment amount did not match the selected plan.");
     }
 
+    const paystackCustomerCode = transaction.customer?.customer_code ?? localTx.paystack_customer_code ?? null;
+    const paystackSubscriptionCode =
+      transaction.subscription?.subscription_code ??
+      transaction.subscription?.code ??
+      localTx.paystack_subscription_code ??
+      null;
+
+    await supabaseAdmin
+      .from("payment_transactions")
+      .update({
+        paystack_customer_code: paystackCustomerCode,
+        paystack_subscription_code: paystackSubscriptionCode,
+        processed_at: new Date().toISOString(),
+      })
+      .eq("id", localTx.id);
+
     // 3. Entitlement is applied atomically & idempotently from LOCAL data only.
     const { data: applied, error: applyError } = await supabaseAdmin.rpc(
       "apply_successful_payment",
@@ -1684,6 +1823,7 @@ export const verifyPaystackPayment = createServerFn({ method: "POST" })
         _reference: reference,
         _paystack_transaction_id: transaction.id ? String(transaction.id) : null,
         _paystack_customer_code: transaction.customer?.customer_code ?? null,
+        _paystack_subscription_code: paystackSubscriptionCode,
         _channel: transaction.channel ?? null,
         _paid_at: transaction.paid_at ?? new Date().toISOString(),
         _raw: transaction,

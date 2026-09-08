@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { generateFlyer, type FlyerOutput } from "@/lib/generators.functions";
 import { Wand2, Copy, Check, Loader2, FileImage } from "lucide-react";
+import { FeatureGate } from "@/components/FeatureGate";
 import { toast } from "sonner";
 import { GeneratorShell, GeneratorEmpty, GeneratorSkeleton } from "@/components/generators/GeneratorShell";
 
@@ -78,10 +79,12 @@ function FlyerGen() {
           </SelectContent>
         </Select>
       </div>
-      <Button type="submit" className="h-11 w-full bg-gradient-primary text-primary-foreground" disabled={mutation.isPending}>
-        {mutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
-        Write flyer copy
-      </Button>
+      <FeatureGate feature="flyer_copy">
+        <Button type="submit" className="h-11 w-full bg-gradient-primary text-primary-foreground" disabled={mutation.isPending}>
+          {mutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
+          Write flyer copy
+        </Button>
+      </FeatureGate>
     </form>
   );
 

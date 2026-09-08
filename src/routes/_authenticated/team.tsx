@@ -15,6 +15,8 @@ import {
 } from "@/lib/generators.functions";
 import { Users, Plus, Star, Copy, Trash2, UserPlus, Building, Check } from "lucide-react";
 import { toast } from "sonner";
+import { LockedAction, useSubscriptionTier } from "@/components/FeatureGate";
+import { canAccessFeature } from "@/lib/entitlements";
 
 export const Route = createFileRoute("/_authenticated/team")({
   component: TeamPage,
@@ -35,6 +37,9 @@ function TeamPage() {
   const activeId = wsQ.data?.activeWorkspaceId ?? null;
   const activeWs = workspaces.find((w: any) => w.id === activeId) ?? workspaces[0] ?? null;
 
+  const tier = useSubscriptionTier();
+  const canTeams = canAccessFeature(tier, "team_workspaces");
+
   async function onCreate() {
     if (!newName.trim()) return;
     try {
@@ -48,67 +53,224 @@ function TeamPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-8">
+      {!canTeams && (
+        <div className="rounded-lg border border-amber-400/60 bg-amber-50 p-3 text-sm text-amber-800">
+          Team & workspaces require the{" "}
+          <strong>Agency</strong> plan.{" "}
+          <a className="text-primary underline" href="/pricing">
+            View plans
+          </a>
+        </div>
+      )}
+
       <div className="flex items-center gap-2">
         <Users className="h-5 w-5 text-primary" />
-        <h1 className="text-2xl font-bold md:text-3xl">Team & Workspaces</h1>
+        <h1 className="text-2xl font-bold md:text-3xl">
+          Team & Workspaces
+        </h1>
       </div>
-      <p className="text-sm text-muted-foreground -mt-4">Share brands, content and calendars with your agency team.</p>
+
+      <p className="-mt-4 text-sm text-muted-foreground">
+        Share brands, content and calendars with your agency team.
+      </p>
 
       <Card>
-        <CardHeader><CardTitle className="text-lg">Your workspaces</CardTitle></CardHeader>
+        <CardHeader>
+          <CardTitle className="text-lg">Your workspaces</CardTitle>
+        </CardHeader>
+
         <CardContent className="space-y-3">
           <div className="flex flex-wrap gap-2">
-            <Input placeholder="New workspace name (e.g. Acme Agency)" value={newName} onChange={(e) => setNewName(e.target.value)} className="max-w-xs" />
-            <Button onClick={onCreate} className="gap-1.5"><Plus className="h-4 w-4" /> Create</Button>
+            <Input
+              placeholder="New workspace name (e.g. Acme Agency)"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              className="max-w-xs"
+              disabled={!canTeams}
+            />
+
+            <LockedAction feature="team_workspaces">
+              <Button onClick={onCreate} className="gap-1.5">
+                <Plus className="h-4 w-4" />
+                Create
+              </Button>
+            </LockedAction>
           </div>
-          {workspaces.length === 0 && <p className="text-sm text-muted-foreground">You have no workspaces yet. Create one to invite teammates.</p>}
+
+          {workspaces.length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              You have no workspaces yet. Create one to invite teammates.
+            </p>
+          )}
+
           {workspaces.map((w: any) => {
             const isActive = w.id === activeId;
             const isRenaming = renaming?.id === w.id;
+
             return (
-              <div key={w.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 ${isActive ? "border-primary" : "border-border"}`}>
-                <div className="flex items-center gap-2 min-w-0">
-                  <Building className="h-4 w-4 text-muted-foreground shrink-0" />
+              <div
+                key={w.id}
+                className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 ${
+                  isActive ? "border-primary" : "border-border"
+                }`}
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <Building className="h-4 w-4 shrink-0 text-muted-foreground" />
+
                   {isRenaming ? (
-                    <Input value={renaming!.name} onChange={(e) => setRenaming({ ...renaming!, name: e.target.value })} className="h-8 max-w-[200px]" />
+                    <Input
+                      value={renaming!.name}
+                      onChange={(e) =>
+                        setRenaming({
+                          ...renaming!,
+                          name: e.target.value,
+                        })
+                      }
+                      className="h-8 max-w-[200px]"
+                    />
                   ) : (
-                    <span className="font-medium truncate">{w.name}</span>
+                    <span className="truncate font-medium">{w.name}</span>
                   )}
-                  <Badge variant="outline" className="text-[10px] capitalize">{w.role}</Badge>
-                  {isActive && <Badge className="gap-1 text-[10px]"><Star className="h-3 w-3" /> Active</Badge>}
+
+                  <Badge
+                    variant="outline"
+                    className="text-[10px] capitalize"
+                  >
+                    {w.role}
+                  </Badge>
+
+                  {isActive && (
+                    <Badge className="gap-1 text-[10px]">
+                      <Star className="h-3 w-3" />
+                      Active
+                    </Badge>
+                  )}
                 </div>
+
                 <div className="flex gap-1.5">
                   {isRenaming ? (
-                    <>
-                      <Button size="sm" onClick={async () => { await rename({ data: { id: w.id, name: renaming!.name.trim() } }); toast.success("Renamed"); setRenaming(null); await wsQ.refetch(); }}><Check className="h-3.5 w-3.5" /></Button>
-                      <Button size="sm" variant="ghost" onClick={() => setRenaming(null)}>Cancel</Button>
-                    </>
+                    <div className="flex gap-1.5">
+                      <Button
+                        size="sm"
+                        onClick={async () => {
+                          await rename({
+                            data: {
+                              id: w.id,
+                              name: renaming!.name.trim(),
+                            },
+                          });
+                          toast.success("Renamed");
+                          setRenaming(null);
+                          await wsQ.refetch();
+                        }}
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                      </Button>
+
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setRenaming(null)}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
                   ) : (
-                    <>
-                      {!isActive && <Button size="sm" variant="outline" onClick={async () => { await setActive({ data: { id: w.id } }); await wsQ.refetch(); toast.success("Switched"); }}>Set active</Button>}
-                      {(w.role === "owner" || w.role === "admin") && <Button size="sm" variant="ghost" onClick={() => setRenaming({ id: w.id, name: w.name })}>Rename</Button>}
-                      {w.role === "owner" && <Button size="sm" variant="ghost" className="text-destructive" onClick={async () => { if (!confirm("Delete workspace?")) return; await del({ data: { id: w.id } }); toast.success("Deleted"); await wsQ.refetch(); }}><Trash2 className="h-3.5 w-3.5" /></Button>}
-                    </>
+                    <div className="flex gap-1.5">
+                      {!isActive && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={async () => {
+                            await setActive({ data: { id: w.id } });
+                            await wsQ.refetch();
+                            toast.success("Switched");
+                          }}
+                        >
+                          Set active
+                        </Button>
+                      )}
+
+                      {(w.role === "owner" || w.role === "admin") && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() =>
+                            setRenaming({
+                              id: w.id,
+                              name: w.name,
+                            })
+                          }
+                        >
+                          Rename
+                        </Button>
+                      )}
+
+                      {w.role === "owner" && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="text-destructive"
+                          onClick={async () => {
+                            if (!confirm("Delete workspace?")) return;
+
+                            await del({
+                              data: { id: w.id },
+                            });
+
+                            toast.success("Deleted");
+                            await wsQ.refetch();
+                          }}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>
             );
           })}
-          {activeId && <Button size="sm" variant="ghost" onClick={async () => { await setActive({ data: { id: null } }); await wsQ.refetch(); }}>Switch to personal account</Button>}
+
+          {activeId && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={async () => {
+                await setActive({ data: { id: null } });
+                await wsQ.refetch();
+              }}
+            >
+              Switch to personal account
+            </Button>
+          )}
         </CardContent>
       </Card>
 
-      {activeWs && (activeWs.role === "owner" || activeWs.role === "admin") && (
-        <MembersPanel workspaceId={activeWs.id} workspaceName={activeWs.name} canManage />
-      )}
-      {activeWs && !(activeWs.role === "owner" || activeWs.role === "admin") && (
-        <MembersPanel workspaceId={activeWs.id} workspaceName={activeWs.name} canManage={false} />
-      )}
+      {activeWs &&
+        (activeWs.role === "owner" || activeWs.role === "admin") && (
+          <MembersPanel
+            workspaceId={activeWs.id}
+            workspaceName={activeWs.name}
+            canManage
+            canTeams={canTeams}
+          />
+        )}
+
+      {activeWs &&
+        !(activeWs.role === "owner" || activeWs.role === "admin") && (
+          <MembersPanel
+            workspaceId={activeWs.id}
+            workspaceName={activeWs.name}
+            canManage={false}
+            canTeams={canTeams}
+          />
+        )}
     </div>
   );
 }
 
-function MembersPanel({ workspaceId, workspaceName, canManage }: { workspaceId: string; workspaceName: string; canManage: boolean }) {
+function MembersPanel({ workspaceId, workspaceName, canManage, canTeams }: { workspaceId: string; workspaceName: string; canManage: boolean; canTeams: boolean }) {
   const list = useServerFn(listWorkspaceMembers);
   const invite = useServerFn(inviteToWorkspace);
   const revoke = useServerFn(revokeInvitation);
@@ -137,7 +299,7 @@ function MembersPanel({ workspaceId, workspaceName, canManage }: { workspaceId: 
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
         <CardTitle className="text-lg">{workspaceName} — members ({members.length})</CardTitle>
-        {canManage && (
+        {canManage && canTeams && (
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild><Button size="sm" className="gap-1.5"><UserPlus className="h-4 w-4" /> Invite</Button></DialogTrigger>
             <DialogContent>
@@ -158,6 +320,11 @@ function MembersPanel({ workspaceId, workspaceName, canManage }: { workspaceId: 
               </div>
             </DialogContent>
           </Dialog>
+        )}
+        {canManage && !canTeams && (
+          <LockedAction feature="team_workspaces">
+            <span />
+          </LockedAction>
         )}
       </CardHeader>
       <CardContent className="space-y-2">

@@ -16,6 +16,9 @@ import process from "node:process";
 //     and server (analytics IDs, public URLs). Define in .env with the
 //     VITE_ prefix. Never put secrets here — they ship to the browser.
 
+export type PaystackPlanTier = "free" | "pro" | "agency";
+export type PaystackBillingCycle = "monthly" | "yearly";
+
 export function getServerConfig() {
   return {
     nodeEnv: process.env.NODE_ENV,
@@ -23,4 +26,44 @@ export function getServerConfig() {
     //   databaseUrl: process.env.DATABASE_URL,
     //   stripeSecretKey: process.env.STRIPE_SECRET_KEY,
   };
+}
+
+export function resolvePaystackPlanCode({
+  tier,
+  billingCycle,
+}: {
+  tier: PaystackPlanTier;
+  billingCycle: PaystackBillingCycle;
+}): string {
+  if (tier === "free") {
+    throw new Error("Free plan does not qualify for a Paystack recurring subscription.");
+  }
+
+  if (tier !== "pro" && tier !== "agency") {
+    throw new Error(`Invalid subscription tier: ${String(tier)}.`);
+  }
+
+  if (billingCycle !== "monthly" && billingCycle !== "yearly") {
+    throw new Error(`Invalid billing cycle: ${String(billingCycle)}.`);
+  }
+
+  const planMap: Record<Exclude<PaystackPlanTier, "free">, Record<PaystackBillingCycle, string | undefined>> = {
+    pro: {
+      monthly: process.env.PAYSTACK_PLAN_PRO_MONTHLY_CODE,
+      yearly: process.env.PAYSTACK_PLAN_PRO_YEARLY_CODE,
+    },
+    agency: {
+      monthly: process.env.PAYSTACK_PLAN_AGENCY_MONTHLY_CODE,
+      yearly: process.env.PAYSTACK_PLAN_AGENCY_YEARLY_CODE,
+    },
+  };
+
+  const planCode = planMap[tier][billingCycle]?.trim();
+  if (!planCode) {
+    throw new Error(
+      `Missing Paystack plan code for ${tier} ${billingCycle}. Configure PAYSTACK_PLAN_${tier.toUpperCase()}_${billingCycle.toUpperCase()}_CODE on the server.`,
+    );
+  }
+
+  return planCode;
 }
