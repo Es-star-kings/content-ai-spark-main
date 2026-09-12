@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Sparkles, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-
+const ENABLE_GOOGLE_AUTH = false;
 const searchSchema = z.object({
   mode: z.enum(["login", "register"]).optional(),
 });
@@ -195,6 +195,7 @@ function AuthPage() {
             {mode === "login" ? "Sign in to continue creating content." : "Start generating Nigerian content in seconds."}
           </p>
 
+{ENABLE_GOOGLE_AUTH && (
           <Button
             type="button"
             variant="outline"
@@ -207,6 +208,7 @@ function AuthPage() {
             )}
             Continue with Google
           </Button>
+)}
 
           <div className="my-6 flex items-center gap-3">
             <div className="h-px flex-1 bg-border" />
