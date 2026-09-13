@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { MarketingShell } from "@/components/marketing/MarketingShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useState } from "react";
 import { Mail, MessageCircle, Instagram } from "lucide-react";
 import { toast } from "sonner";
+import { submitContactMessage } from "@/lib/generators.functions";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
@@ -26,16 +28,21 @@ export const Route = createFileRoute("/contact")({
 function ContactPage() {
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", message: "" });
+  const sendMessage = useServerFn(submitContactMessage);
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    // TODO: wire to email/inbox pipeline once email infra is provisioned.
-    setTimeout(() => {
-      toast.success("Thanks — we'll be in touch within 1 business day");
+
+    try {
+      await sendMessage({ data: form });
+      toast.success("Message sent — we'll be in touch within 1 business day");
       setForm({ name: "", email: "", message: "" });
+    } catch (error: any) {
+      toast.error(error?.message ?? "We could not send your message. Please try again.");
+    } finally {
       setBusy(false);
-    }, 600);
+    }
   }
 
   return (
