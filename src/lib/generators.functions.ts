@@ -1919,3 +1919,363 @@ export const verifyPaystackPayment = createServerFn({ method: "POST" })
       periodEnd: row?.period_end ?? null,
     };
   });
+
+
+  // ---------- Admin payment & subscription analytics ----------
+
+export const getAdminPaymentAnalytics = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import(
+      "@/integrations/supabase/client.server"
+    );
+
+    // Verify the current user is an administrator.
+    const { data: roleRows, error: roleError } = await supabaseAdmin
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId);
+
+    if (roleError) {
+      console.error("Failed to load admin roles:", roleError);
+      throw new Error("Unable to verify administrator access.");
+    }
+
+    const isAdmin = (roleRows ?? []).some((row) => row.role === "admin");
+
+    if (!isAdmin) {
+      throw new Error("Administrator access required.");
+    }
+
+    const [
+      transactionsResult,
+      historyResult,
+      subscriptionsResult,
+      plansResult,
+    ] = await Promise.all([
+      supabaseAdmin
+        .from("payment_transactions")
+        .select(
+          `
+            id,
+            user_id,
+            reference,
+            tier,
+            billing_cycle,
+            amount_kobo,
+            currency,
+            status,
+            failure_reason,
+            paid_at,
+            processed_at,
+            created_at,
+            updated_at
+          `,
+        )
+        .order("created_at", { ascending: false })
+        .limit(1000),
+
+      supabaseAdmin
+        .from("payment_history")
+        .select(
+          `
+            id,
+            user_id,
+            paystack_reference,
+            amount_kobo,
+            currency,
+            status,
+            tier,
+            billing_cycle,
+            channel,
+            created_at
+          `,
+        )
+        .order("created_at", { ascending: false })
+        .limit(1000),
+
+      supabaseAdmin
+        .from("subscriptions")
+        .select(
+          `
+            user_id,
+            tier,
+            status,
+            billing_cycle,
+            current_period_end,
+            created_at,
+            updated_at
+          `,
+        )
+        .limit(1000),
+
+      supabaseAdmin
+        .from("subscription_plans")
+        .select(
+          `
+            tier,
+            name,
+            monthly_price_kobo,
+            yearly_price_kobo
+          `,
+        ),
+    ]);
+
+    if (transactionsResult.error) {
+      console.error(
+        "Failed to load payment transactions:",
+        transactionsResult.error,
+      );
+      throw new Error("Unable to load payment analytics.");
+    }
+
+    if (historyResult.error) {
+      console.error(
+        "Failed to load payment history:",
+        historyResult.error,
+      );
+      throw new Error("Unable to load payment history.");
+    }
+
+    if (subscriptionsResult.error) {
+      console.error(
+        "Failed to load subscriptions:",
+        subscriptionsResult.error,
+      );
+      throw new Error("Unable to load subscription analytics.");
+    }
+
+    if (plansResult.error) {
+      console.error(
+        "Failed to load subscription plans:",
+        plansResult.error,
+      );
+      throw new Error("Unable to load subscription plans.");
+    }
+
+    const transactions = transactionsResult.data ?? [];
+    const history = historyResult.data ?? [];
+    const subscriptions = subscriptionsResult.data ?? [];
+    const plans = plansResult.data ?? [];
+
+    const successfulTransactions = transactions.filter(
+      (tx) => tx.status === "success",
+    );
+
+    const now = new Date();
+
+    const startOfToday = new Date(now);
+    startOfToday.setHours(0, 0, 0, 0);
+
+    const startOfMonth = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      1,
+    );
+
+    const startOfPreviousMonth = new Date(
+      now.getFullYear(),
+      now.getMonth() - 1,
+      1,
+    );
+
+    const endOfPreviousMonth = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      0,
+      23,
+      59,
+      59,
+      999,
+    );
+
+    const isSuccessful = (tx: any) => tx.status === "success";
+
+    const transactionDate = (tx: any) =>
+      new Date(tx.paid_at ?? tx.processed_at ?? tx.created_at);
+
+    const totalRevenueKobo = successfulTransactions.reduce(
+      (sum, tx) => sum + Number(tx.amount_kobo || 0),
+      0,
+    );
+
+    const todayRevenueKobo = successfulTransactions
+      .filter((tx) => transactionDate(tx) >= startOfToday)
+      .reduce((sum, tx) => sum + Number(tx.amount_kobo || 0), 0);
+
+    const monthRevenueKobo = successfulTransactions
+      .filter((tx) => transactionDate(tx) >= startOfMonth)
+      .reduce((sum, tx) => sum + Number(tx.amount_kobo || 0), 0);
+
+    const previousMonthRevenueKobo = successfulTransactions
+      .filter((tx) => {
+        const date = transactionDate(tx);
+        return date >= startOfPreviousMonth && date <= endOfPreviousMonth;
+      })
+      .reduce((sum, tx) => sum + Number(tx.amount_kobo || 0), 0);
+
+    const revenueGrowth =
+      previousMonthRevenueKobo > 0
+        ? ((monthRevenueKobo - previousMonthRevenueKobo) /
+            previousMonthRevenueKobo) *
+          100
+        : null;
+
+    const averageTransactionKobo =
+      successfulTransactions.length > 0
+        ? totalRevenueKobo / successfulTransactions.length
+        : 0;
+
+    const activeSubscriptions = subscriptions.filter(
+      (subscription) => subscription.status === "active",
+    );
+
+    const subscriptionCounts = {
+      free: subscriptions.filter((s) => s.tier === "free").length,
+      pro: subscriptions.filter((s) => s.tier === "pro").length,
+      agency: subscriptions.filter((s) => s.tier === "agency").length,
+    };
+
+    const statusCounts = {
+      success: transactions.filter((tx) => tx.status === "success").length,
+      pending: transactions.filter((tx) => tx.status === "pending").length,
+      processing: transactions.filter((tx) => tx.status === "processing").length,
+      failed: transactions.filter((tx) => tx.status === "failed").length,
+      cancelled: transactions.filter((tx) => tx.status === "cancelled").length,
+    };
+
+    const successfulCount = statusCounts.success;
+    const failedCount = statusCounts.failed;
+
+    const paymentSuccessRate =
+      successfulCount + failedCount > 0
+        ? (successfulCount / (successfulCount + failedCount)) * 100
+        : 0;
+
+    // Revenue by tier.
+    const revenueByTier = {
+      free: 0,
+      pro: 0,
+      agency: 0,
+    };
+
+    for (const tx of successfulTransactions) {
+      const tier = tx.tier as keyof typeof revenueByTier;
+
+      if (tier in revenueByTier) {
+        revenueByTier[tier] += Number(tx.amount_kobo || 0);
+      }
+    }
+
+    // Revenue over the last 30 days.
+    const revenueByDay = Array.from({ length: 30 }, (_, index) => {
+      const date = new Date(startOfToday);
+      date.setDate(date.getDate() - (29 - index));
+
+      return {
+        date: date.toISOString().slice(0, 10),
+        revenue_kobo: 0,
+        transactions: 0,
+      };
+    });
+
+    const revenueMap = new Map(
+      revenueByDay.map((day) => [day.date, day]),
+    );
+
+    for (const tx of successfulTransactions) {
+      const date = transactionDate(tx).toISOString().slice(0, 10);
+      const day = revenueMap.get(date);
+
+      if (day) {
+        day.revenue_kobo += Number(tx.amount_kobo || 0);
+        day.transactions += 1;
+      }
+    }
+
+    // Subscription growth over the last 30 days.
+    const subscriptionsByDay = revenueByDay.map((day) => ({
+      date: day.date,
+      subscriptions: 0,
+    }));
+
+    const subscriptionMap = new Map(
+      subscriptionsByDay.map((day) => [day.date, day]),
+    );
+
+    for (const subscription of subscriptions) {
+      const date = new Date(subscription.created_at)
+        .toISOString()
+        .slice(0, 10);
+
+      const day = subscriptionMap.get(date);
+
+      if (day) {
+        day.subscriptions += 1;
+      }
+    }
+
+    // Calculate MRR from active paid subscriptions.
+    const mrrKobo = activeSubscriptions.reduce((sum, subscription) => {
+      if (subscription.tier === "free") return sum;
+
+      const plan = plans.find((item) => item.tier === subscription.tier);
+
+      if (!plan) return sum;
+
+      if (subscription.billing_cycle === "yearly") {
+        return sum + Number(plan.yearly_price_kobo || 0) / 12;
+      }
+
+      return sum + Number(plan.monthly_price_kobo || 0);
+    }, 0);
+
+    return {
+      generatedAt: new Date().toISOString(),
+
+      overview: {
+        totalRevenueKobo,
+        todayRevenueKobo,
+        monthRevenueKobo,
+        previousMonthRevenueKobo,
+        revenueGrowth,
+        averageTransactionKobo,
+        totalTransactions: transactions.length,
+        successfulTransactions: successfulCount,
+        failedTransactions: failedCount,
+        paymentSuccessRate,
+      },
+
+      subscriptions: {
+        total: subscriptions.length,
+        active: activeSubscriptions.length,
+        cancelled: subscriptions.filter(
+          (s) => s.status === "cancelled",
+        ).length,
+        pastDue: subscriptions.filter(
+          (s) => s.status === "past_due",
+        ).length,
+        expired: subscriptions.filter(
+          (s) => s.status === "expired",
+        ).length,
+        free: subscriptionCounts.free,
+        pro: subscriptionCounts.pro,
+        agency: subscriptionCounts.agency,
+        mrrKobo,
+      },
+
+      payments: {
+        ...statusCounts,
+      },
+
+      revenueByTier,
+
+      revenueByDay,
+
+      subscriptionsByDay,
+
+      transactions: transactions.slice(0, 100),
+
+      history: history.slice(0, 100),
+    };
+  });
