@@ -1,7 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -10,6 +10,7 @@ import {
   CreditCard,
   DollarSign,
   RefreshCw,
+  Search,
   Users,
   XCircle,
 } from "lucide-react";
@@ -58,6 +59,10 @@ function formatDate(value: string | null | undefined) {
 }
 
 function AdminPaymentsPage() {
+  const [revenuePeriod, setRevenuePeriod] = useState<7 | 30 | 90>(30);
+  const [transactionStatus, setTransactionStatus] = useState("all");
+  const [transactionSearch, setTransactionSearch] = useState("");
+
   const getMyRolesFn = useServerFn(getMyRoles);
   const getAnalyticsFn = useServerFn(getAdminPaymentAnalytics);
 
@@ -76,14 +81,48 @@ function AdminPaymentsPage() {
 
   const analytics = analyticsQuery.data;
 
+    const filteredRevenue = useMemo(() => {
+    if (!analytics?.revenueByDay?.length) return [];
+
+    return analytics.revenueByDay.slice(-revenuePeriod);
+  }, [analytics, revenuePeriod]);
+
   const maxRevenue = useMemo(() => {
-    if (!analytics?.revenueByDay?.length) return 1;
+    if (!filteredRevenue.length) return 1;
 
     return Math.max(
-      ...analytics.revenueByDay.map((day) => Number(day.revenue_kobo || 0)),
+      ...filteredRevenue.map((day) => Number(day.revenue_kobo || 0)),
       1,
     );
-  }, [analytics]);
+  }, [filteredRevenue]);
+
+  const filteredTransactions = useMemo(() => {
+    if (!analytics?.transactions) return [];
+
+    const search = transactionSearch.trim().toLowerCase();
+
+    return analytics.transactions.filter((transaction) => {
+      const matchesStatus =
+        transactionStatus === "all" ||
+        transaction.status === transactionStatus;
+
+      if (!matchesStatus) return false;
+
+      if (!search) return true;
+
+      return [
+        transaction.reference,
+        transaction.user_id,
+        transaction.tier,
+        transaction.billing_cycle,
+        transaction.status,
+      ]
+        .filter(Boolean)
+        .some((value) =>
+          String(value).toLowerCase().includes(search),
+        );
+    });
+  }, [analytics, transactionSearch, transactionStatus]);
 
   if (rolesQuery.isLoading) {
     return (
@@ -186,10 +225,6 @@ function AdminPaymentsPage() {
           />
           Refresh
         </Button>
-        <Link to="/admin/payments" className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-input bg-background px-3 text-sm font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground">
-          <BarChart3 className="h-4 w-4" />
-          Payments
-        </Link>
       </div>
 
       {/* Main metrics */}
@@ -273,28 +308,47 @@ function AdminPaymentsPage() {
       <div className="grid gap-6 xl:grid-cols-[1.7fr_1fr]">
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle>Revenue — last 30 days</CardTitle>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Successful Paystack transactions
-                </p>
-              </div>
+  <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+    <div>
+      <CardTitle>Revenue performance</CardTitle>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Successful Paystack transactions
+      </p>
+    </div>
 
-              <Badge variant="secondary">
-                {formatNaira(
-                  analytics.revenueByDay.reduce(
-                    (sum, day) => sum + Number(day.revenue_kobo || 0),
-                    0,
-                  ),
-                )}
-              </Badge>
-            </div>
-          </CardHeader>
+    <div className="flex rounded-lg border bg-muted/30 p-1">
+      {[7, 30, 90].map((period) => (
+        <Button
+          key={period}
+          type="button"
+          size="sm"
+          variant={revenuePeriod === period ? "default" : "ghost"}
+          onClick={() =>
+            setRevenuePeriod(period as 7 | 30 | 90)
+          }
+          className="h-8 px-3 text-xs"
+        >
+          {period}D
+        </Button>
+      ))}
+    </div>
+  </div>
+
+  <div className="mt-4 flex justify-end">
+    <Badge variant="secondary">
+      {formatNaira(
+        filteredRevenue.reduce(
+          (sum, day) => sum + Number(day.revenue_kobo || 0),
+          0,
+        ),
+      )}
+    </Badge>
+  </div>
+</CardHeader>
 
           <CardContent>
             <div className="flex h-64 items-end gap-1">
-              {analytics.revenueByDay.map((day) => {
+              {filteredRevenue.map((day) => {
                 const height =
                   Number(day.revenue_kobo || 0) > 0
                     ? Math.max(
@@ -321,12 +375,8 @@ function AdminPaymentsPage() {
             </div>
 
             <div className="mt-3 flex justify-between text-[11px] text-muted-foreground">
-              <span>{analytics.revenueByDay[0]?.date}</span>
-              <span>
-                {analytics.revenueByDay[
-                  analytics.revenueByDay.length - 1
-                ]?.date}
-              </span>
+              <span>{filteredRevenue[0]?.date}</span>
+              <span>{filteredRevenue[filteredRevenue.length - 1]?.date}</span>
             </div>
           </CardContent>
         </Card>
@@ -448,30 +498,69 @@ function AdminPaymentsPage() {
       {/* Recent transactions */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <CardTitle>Recent transactions</CardTitle>
+              <CardTitle>Transactions</CardTitle>
               <p className="mt-1 text-sm text-muted-foreground">
-                Latest payment activity recorded by Content Naija AI
+                Search and filter recent payment activity.
               </p>
             </div>
 
             <Badge variant="outline">
-              {formatNumber(analytics.transactions.length)} records
+              {formatNumber(filteredTransactions.length)} records
             </Badge>
+          </div>
+
+          <div className="mt-4 flex flex-col gap-3 md:flex-row">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+
+              <input
+                value={transactionSearch}
+                onChange={(event) =>
+                  setTransactionSearch(event.target.value)
+                }
+                placeholder="Search reference, user, plan..."
+                className="h-10 w-full rounded-md border bg-background pl-9 pr-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary"
+              />
+            </div>
+
+            <select
+              value={transactionStatus}
+              onChange={(event) =>
+                setTransactionStatus(event.target.value)
+              }
+              className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:border-primary"
+            >
+              <option value="all">All statuses</option>
+              <option value="success">Successful</option>
+              <option value="pending">Pending</option>
+              <option value="processing">Processing</option>
+              <option value="failed">Failed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
           </div>
         </CardHeader>
 
         <CardContent>
-          {analytics.transactions.length === 0 ? (
-            <div className="py-12 text-center text-sm text-muted-foreground">
-              No payment transactions found.
+          {filteredTransactions.length === 0 ? (
+            <div className="py-12 text-center">
+              <CreditCard className="mx-auto h-8 w-8 text-muted-foreground/50" />
+
+              <p className="mt-3 text-sm font-medium">
+                No transactions found
+              </p>
+
+              <p className="mt-1 text-xs text-muted-foreground">
+                Try changing the search or status filter.
+              </p>
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-sm">
+              <table className="w-full min-w-[1000px] text-sm">
                 <thead>
                   <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
+                    <th className="pb-3 pr-4">Customer</th>
                     <th className="pb-3 pr-4">Reference</th>
                     <th className="pb-3 pr-4">Plan</th>
                     <th className="pb-3 pr-4">Amount</th>
@@ -482,26 +571,42 @@ function AdminPaymentsPage() {
                 </thead>
 
                 <tbody>
-                  {analytics.transactions.slice(0, 50).map((transaction) => (
+                  {filteredTransactions.map((transaction) => (
                     <tr
                       key={transaction.id}
-                      className="border-b last:border-0"
+                      className="border-b transition-colors last:border-0 hover:bg-muted/30"
                     >
-                      <td className="py-4 pr-4 font-mono text-xs">
-                        {transaction.reference}
+                      <td className="py-4 pr-4">
+                        <div className="max-w-[190px]">
+                          <p className="truncate font-medium">
+                            {transaction.user_id}
+                          </p>
+                          <p className="mt-1 text-[11px] text-muted-foreground">
+                            User ID
+                          </p>
+                        </div>
                       </td>
 
                       <td className="py-4 pr-4">
-                        <Badge variant="outline">
+                        <span
+                          className="block max-w-[190px] truncate font-mono text-xs"
+                          title={transaction.reference}
+                        >
+                          {transaction.reference}
+                        </span>
+                      </td>
+
+                      <td className="py-4 pr-4">
+                        <Badge variant="outline" className="capitalize">
                           {transaction.tier}
                         </Badge>
                       </td>
 
-                      <td className="py-4 pr-4 font-medium">
+                      <td className="py-4 pr-4 font-semibold">
                         {formatNaira(transaction.amount_kobo)}
                       </td>
 
-                      <td className="py-4 pr-4 capitalize">
+                      <td className="py-4 pr-4 capitalize text-muted-foreground">
                         {transaction.billing_cycle}
                       </td>
 
@@ -509,7 +614,7 @@ function AdminPaymentsPage() {
                         <PaymentStatus status={transaction.status} />
                       </td>
 
-                      <td className="py-4 text-muted-foreground">
+                      <td className="whitespace-nowrap py-4 text-muted-foreground">
                         {formatDate(
                           transaction.paid_at ??
                             transaction.processed_at ??

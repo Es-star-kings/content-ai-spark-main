@@ -2168,9 +2168,9 @@ export const getAdminPaymentAnalytics = createServerFn({ method: "GET" })
     }
 
     // Revenue over the last 30 days.
-    const revenueByDay = Array.from({ length: 30 }, (_, index) => {
+    const revenueByDay = Array.from({ length: 90 }, (_, index) => {
       const date = new Date(startOfToday);
-      date.setDate(date.getDate() - (29 - index));
+      date.setDate(date.getDate() - (89 - index));
 
       return {
         date: date.toISOString().slice(0, 10),
