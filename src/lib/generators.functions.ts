@@ -1920,8 +1920,308 @@ export const verifyPaystackPayment = createServerFn({ method: "POST" })
     };
   });
 
+  // ---------- Blog ----------
 
-  // ---------- Admin payment & subscription analytics ----------
+const BlogPostInput = z.object({
+  title: z.string().trim().min(1).max(200),
+  slug: z.string().trim().min(1).max(220),
+  excerpt: z.string().trim().max(500).nullable().optional(),
+  content: z.string().default(""),
+  coverImage: z.string().trim().max(1000).nullable().optional(),
+  category: z.string().trim().max(100).nullable().optional(),
+  tags: z.array(z.string().trim().min(1).max(50)).max(20).default([]),
+  status: z.enum(["draft", "published"]).default("draft"),
+  publishedAt: z.string().datetime().nullable().optional(),
+});
+
+const BlogPostIdInput = z.object({
+  postId: z.string().uuid(),
+});
+
+async function requireBlogAdmin(userId: string) {
+  const { supabaseAdmin } = await import(
+    "@/integrations/supabase/client.server"
+  );
+
+  const { data: roleRows, error } = await supabaseAdmin
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userId);
+
+  if (error) {
+    console.error("Failed to load blog admin roles:", error);
+    throw new Error("Unable to verify administrator access.");
+  }
+
+  const isAdmin = (roleRows ?? []).some((row) => row.role === "admin");
+
+  if (!isAdmin) {
+    throw new Error("Administrator access required.");
+  }
+
+  return supabaseAdmin;
+}
+
+// ---------- Public blog ----------
+
+export const getPublishedBlogPosts = createServerFn({ method: "GET" })
+  .handler(async () => {
+    const { createClient } = await import("@supabase/supabase-js");
+
+    const supabase = createClient(
+      process.env.VITE_SUPABASE_URL!,
+      process.env.VITE_SUPABASE_ANON_KEY!,
+    );
+
+    const { data, error } = await supabase
+      .from("blog_posts")
+      .select(
+        `
+          id,
+          title,
+          slug,
+          excerpt,
+          content,
+          cover_image,
+          category,
+          tags,
+          author_id,
+          status,
+          published_at,
+          created_at,
+          updated_at
+        `,
+      )
+      .eq("status", "published")
+      .order("published_at", { ascending: false });
+
+    if (error) {
+      console.error("Failed to load published blog posts:", error);
+      throw new Error("Unable to load blog posts.");
+    }
+
+    return data ?? [];
+  });
+
+export const getPublishedBlogPostBySlug = createServerFn({ method: "GET" })
+  .inputValidator((input: unknown) => z.object({
+    slug: z.string().trim().min(1).max(220),
+  }).parse(input))
+  .handler(async ({ data }) => {
+    const { createClient } = await import("@supabase/supabase-js");
+
+    const supabase = createClient(
+      process.env.VITE_SUPABASE_URL!,
+      process.env.VITE_SUPABASE_ANON_KEY!,
+    );
+
+    const { data: post, error } = await supabase
+      .from("blog_posts")
+      .select(
+        `
+          id,
+          title,
+          slug,
+          excerpt,
+          content,
+          cover_image,
+          category,
+          tags,
+          author_id,
+          status,
+          published_at,
+          created_at,
+          updated_at
+        `,
+      )
+      .eq("slug", data.slug)
+      .eq("status", "published")
+      .maybeSingle();
+
+    if (error) {
+      console.error("Failed to load blog post:", error);
+      throw new Error("Unable to load blog post.");
+    }
+
+    return post;
+  });
+
+// ---------- Admin blog ----------
+
+export const getAdminBlogPosts = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const supabaseAdmin = await requireBlogAdmin(context.userId);
+
+    const { data, error } = await supabaseAdmin
+      .from("blog_posts")
+      .select(
+        `
+          id,
+          title,
+          slug,
+          excerpt,
+          content,
+          cover_image,
+          category,
+          tags,
+          author_id,
+          status,
+          published_at,
+          created_at,
+          updated_at
+        `,
+      )
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Failed to load admin blog posts:", error);
+      throw new Error("Unable to load blog posts.");
+    }
+
+    return data ?? [];
+  });
+
+export const getAdminBlogPost = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => BlogPostIdInput.parse(input))
+  .handler(async ({ data, context }) => {
+    const supabaseAdmin = await requireBlogAdmin(context.userId);
+
+    const { data: post, error } = await supabaseAdmin
+      .from("blog_posts")
+      .select(
+        `
+          id,
+          title,
+          slug,
+          excerpt,
+          content,
+          cover_image,
+          category,
+          tags,
+          author_id,
+          status,
+          published_at,
+          created_at,
+          updated_at
+        `,
+      )
+      .eq("id", data.postId)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Failed to load admin blog post:", error);
+      throw new Error("Unable to load blog post.");
+    }
+
+    return post;
+  });
+
+export const createBlogPost = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => BlogPostInput.parse(input))
+  .handler(async ({ data, context }) => {
+    const supabaseAdmin = await requireBlogAdmin(context.userId);
+
+    const status = data.status;
+    const publishedAt =
+      status === "published"
+        ? data.publishedAt ?? new Date().toISOString()
+        : null;
+
+    const { data: post, error } = await supabaseAdmin
+      .from("blog_posts")
+      .insert({
+        title: data.title,
+        slug: data.slug,
+        excerpt: data.excerpt ?? null,
+        content: data.content,
+        cover_image: data.coverImage ?? null,
+        category: data.category ?? null,
+        tags: data.tags,
+        author_id: context.userId,
+        status,
+        published_at: publishedAt,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error("Failed to create blog post:", error);
+
+      if (error.code === "23505") {
+        throw new Error("A blog post with this slug already exists.");
+      }
+
+      throw new Error("Unable to create blog post.");
+    }
+
+    return post;
+  });
+
+export const updateBlogPost = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    BlogPostIdInput.extend(BlogPostInput.shape).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const supabaseAdmin = await requireBlogAdmin(context.userId);
+
+    const status = data.status;
+    const publishedAt =
+      status === "published"
+        ? data.publishedAt ?? new Date().toISOString()
+        : null;
+
+    const { data: post, error } = await supabaseAdmin
+      .from("blog_posts")
+      .update({
+        title: data.title,
+        slug: data.slug,
+        excerpt: data.excerpt ?? null,
+        content: data.content,
+        cover_image: data.coverImage ?? null,
+        category: data.category ?? null,
+        tags: data.tags,
+        status,
+        published_at: publishedAt,
+      })
+      .eq("id", data.postId)
+      .select()
+      .single();
+
+    if (error) {
+      console.error("Failed to update blog post:", error);
+
+      if (error.code === "23505") {
+        throw new Error("A blog post with this slug already exists.");
+      }
+
+      throw new Error("Unable to update blog post.");
+    }
+
+    return post;
+  });
+
+export const deleteBlogPost = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => BlogPostIdInput.parse(input))
+  .handler(async ({ data, context }) => {
+    const supabaseAdmin = await requireBlogAdmin(context.userId);
+
+    const { error } = await supabaseAdmin
+      .from("blog_posts")
+      .delete()
+      .eq("id", data.postId);
+
+    if (error) {
+      console.error("Failed to delete blog post:", error);
+      throw new Error("Unable to delete blog post.");
+    }
+
+    return { success: true };
+  });
 
 export const getAdminPaymentAnalytics = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
