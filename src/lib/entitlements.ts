@@ -15,16 +15,12 @@ export type Feature =
   | "shareable_links"
   | "team_workspaces"
   | "client_sharing"
-<<<<<<< HEAD
   | "priority_ai"
   | "performance_predictor"
   | "competitor_analyzer"
   | "trend_radar"
   | "ab_testing"
   | "marketing_assistant";
-=======
-  | "priority_ai";
->>>>>>> origin/main
 
 export const TIER_PRIORITY: Record<SubscriptionTier, number> = {
   free: 0,
@@ -48,25 +44,30 @@ export const FEATURE_REQUIREMENTS: Record<Feature, SubscriptionTier> = {
   team_workspaces: "agency",
   client_sharing: "agency",
   priority_ai: "pro",
-<<<<<<< HEAD
   performance_predictor: "pro",
   competitor_analyzer: "pro",
   trend_radar: "pro",
   ab_testing: "pro",
   marketing_assistant: "pro",
-=======
->>>>>>> origin/main
 };
 
 export function getRequiredTierForFeature(feature: Feature): SubscriptionTier {
   return FEATURE_REQUIREMENTS[feature];
 }
 
-export function canAccessFeature(tier: SubscriptionTier, feature: Feature): boolean {
-  return TIER_PRIORITY[tier] >= TIER_PRIORITY[getRequiredTierForFeature(feature)];
+export function canAccessFeature(
+  tier: SubscriptionTier,
+  feature: Feature,
+): boolean {
+  return (
+    TIER_PRIORITY[tier] >=
+    TIER_PRIORITY[getRequiredTierForFeature(feature)]
+  );
 }
 
-export function getBrandKitLimitForTier(tier: SubscriptionTier): number | null {
+export function getBrandKitLimitForTier(
+  tier: SubscriptionTier,
+): number | null {
   switch (tier) {
     case "free":
       return 1;
@@ -96,15 +97,13 @@ export function getFeatureLabel(feature: Feature): string {
     team_workspaces: "Team workspaces",
     client_sharing: "Client sharing",
     priority_ai: "Priority AI",
-<<<<<<< HEAD
     performance_predictor: "Performance Predictor",
     competitor_analyzer: "Competitor Analyzer",
     trend_radar: "Trend Radar",
     ab_testing: "A/B Testing",
     marketing_assistant: "AI Marketing Assistant",
-=======
->>>>>>> origin/main
   };
+
   return labels[feature];
 }
 
@@ -113,10 +112,29 @@ export class FeatureAccessError extends Error {
   requiredTier: SubscriptionTier;
   currentTier: SubscriptionTier;
 
-  constructor(feature: Feature, currentTier: SubscriptionTier, requiredTier: SubscriptionTier = getRequiredTierForFeature(feature)) {
-    const requiredLabel = requiredTier === "agency" ? "Agency" : requiredTier === "pro" ? "Pro" : "Free";
-    const currentLabel = currentTier === "agency" ? "Agency" : currentTier === "pro" ? "Pro" : "Free";
-    super(`${getFeatureLabel(feature)} is available on ${requiredLabel} and above. Your account is on ${currentLabel}.`);
+  constructor(
+    feature: Feature,
+    currentTier: SubscriptionTier,
+    requiredTier: SubscriptionTier = getRequiredTierForFeature(feature),
+  ) {
+    const requiredLabel =
+      requiredTier === "agency"
+        ? "Agency"
+        : requiredTier === "pro"
+          ? "Pro"
+          : "Free";
+
+    const currentLabel =
+      currentTier === "agency"
+        ? "Agency"
+        : currentTier === "pro"
+          ? "Pro"
+          : "Free";
+
+    super(
+      `${getFeatureLabel(feature)} is available on ${requiredLabel} and above. Your account is on ${currentLabel}.`,
+    );
+
     this.name = "FeatureAccessError";
     this.feature = feature;
     this.requiredTier = requiredTier;
@@ -124,12 +142,21 @@ export class FeatureAccessError extends Error {
   }
 }
 
-export async function getActiveSubscriptionTier(supabase: any, userId: string): Promise<SubscriptionTier> {
-  const { data, error } = await supabase.rpc("get_active_tier", { _user_id: userId });
+export async function getActiveSubscriptionTier(
+  supabase: any,
+  userId: string,
+): Promise<SubscriptionTier> {
+  const { data, error } = await supabase.rpc("get_active_tier", {
+    _user_id: userId,
+  });
 
   if (error) {
-    const message = error?.message ?? "Unable to determine subscription tier.";
-    throw new Error(`Unable to load your active subscription: ${message}`);
+    const message =
+      error?.message ?? "Unable to determine subscription tier.";
+
+    throw new Error(
+      `Unable to load your active subscription: ${message}`,
+    );
   }
 
   return (data ?? "free") as SubscriptionTier;
@@ -145,8 +172,10 @@ export async function requireFeatureAccess({
   feature: Feature;
 }): Promise<SubscriptionTier> {
   const currentTier = await getActiveSubscriptionTier(supabase, userId);
+
   if (!canAccessFeature(currentTier, feature)) {
     throw new FeatureAccessError(feature, currentTier);
   }
+
   return currentTier;
 }
