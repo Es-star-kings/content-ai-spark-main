@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { MessageCircle, Megaphone, Radio, Reply, Tag, PartyPopper, ArrowRight } from "lucide-react";
+import { MessageCircle, Megaphone, Radio, Reply, Tag, PartyPopper, ArrowRight, Bot } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/whatsapp/")({
   head: () => ({
@@ -12,6 +12,7 @@ export const Route = createFileRoute("/_authenticated/whatsapp/")({
 });
 
 const tools = [
+  { to: "/whatsapp/sales-copilot", title: "WhatsApp Sales Copilot", desc: "Analyze customer chats, handle objections and get the next sales action.", icon: Bot },
   { to: "/whatsapp/broadcast", title: "Broadcast Generator", desc: "Engaging promotional broadcast messages that get replies.", icon: Radio },
   { to: "/whatsapp/status", title: "Status Generator", desc: "High-converting WhatsApp Status — promo, story, tips & more.", icon: Megaphone },
   { to: "/whatsapp/followup", title: "Follow-up Messages", desc: "No-reply, payment reminders, delivery updates, feedback.", icon: Reply },

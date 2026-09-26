@@ -53,6 +53,7 @@ import { Route as AuthenticatedWhatsappBroadcastRouteImport } from './routes/_au
 import { Route as AuthenticatedWhatsappFollowupRouteImport } from './routes/_authenticated/whatsapp.followup'
 import { Route as AuthenticatedWhatsappHolidayRouteImport } from './routes/_authenticated/whatsapp.holiday'
 import { Route as AuthenticatedWhatsappPromoRouteImport } from './routes/_authenticated/whatsapp.promo'
+import { Route as AuthenticatedWhatsappSalesCopilotRouteImport } from './routes/_authenticated/whatsapp.sales-copilot'
 import { Route as AuthenticatedWhatsappStatusRouteImport } from './routes/_authenticated/whatsapp.status'
 import { Route as ApiPublicPaystackWebhookRouteImport } from './routes/api/public/paystack/webhook'
 
@@ -289,6 +290,12 @@ const AuthenticatedWhatsappPromoRoute =
     path: '/whatsapp/promo',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedWhatsappSalesCopilotRoute =
+  AuthenticatedWhatsappSalesCopilotRouteImport.update({
+    id: '/whatsapp/sales-copilot',
+    path: '/whatsapp/sales-copilot',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedWhatsappStatusRoute =
   AuthenticatedWhatsappStatusRouteImport.update({
     id: '/whatsapp/status',
@@ -344,6 +351,7 @@ export interface FileRoutesByFullPath {
   '/whatsapp/followup': typeof AuthenticatedWhatsappFollowupRoute
   '/whatsapp/holiday': typeof AuthenticatedWhatsappHolidayRoute
   '/whatsapp/promo': typeof AuthenticatedWhatsappPromoRoute
+  '/whatsapp/sales-copilot': typeof AuthenticatedWhatsappSalesCopilotRoute
   '/whatsapp/status': typeof AuthenticatedWhatsappStatusRoute
   '/generate/': typeof AuthenticatedGenerateIndexRoute
   '/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
@@ -391,6 +399,7 @@ export interface FileRoutesByTo {
   '/whatsapp/followup': typeof AuthenticatedWhatsappFollowupRoute
   '/whatsapp/holiday': typeof AuthenticatedWhatsappHolidayRoute
   '/whatsapp/promo': typeof AuthenticatedWhatsappPromoRoute
+  '/whatsapp/sales-copilot': typeof AuthenticatedWhatsappSalesCopilotRoute
   '/whatsapp/status': typeof AuthenticatedWhatsappStatusRoute
   '/generate': typeof AuthenticatedGenerateIndexRoute
   '/whatsapp': typeof AuthenticatedWhatsappIndexRoute
@@ -440,6 +449,7 @@ export interface FileRoutesById {
   '/_authenticated/whatsapp/followup': typeof AuthenticatedWhatsappFollowupRoute
   '/_authenticated/whatsapp/holiday': typeof AuthenticatedWhatsappHolidayRoute
   '/_authenticated/whatsapp/promo': typeof AuthenticatedWhatsappPromoRoute
+  '/_authenticated/whatsapp/sales-copilot': typeof AuthenticatedWhatsappSalesCopilotRoute
   '/_authenticated/whatsapp/status': typeof AuthenticatedWhatsappStatusRoute
   '/_authenticated/generate/': typeof AuthenticatedGenerateIndexRoute
   '/_authenticated/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
@@ -489,6 +499,7 @@ export interface FileRouteTypes {
     | '/whatsapp/followup'
     | '/whatsapp/holiday'
     | '/whatsapp/promo'
+    | '/whatsapp/sales-copilot'
     | '/whatsapp/status'
     | '/generate/'
     | '/whatsapp/'
@@ -536,6 +547,7 @@ export interface FileRouteTypes {
     | '/whatsapp/followup'
     | '/whatsapp/holiday'
     | '/whatsapp/promo'
+    | '/whatsapp/sales-copilot'
     | '/whatsapp/status'
     | '/generate'
     | '/whatsapp'
@@ -584,6 +596,7 @@ export interface FileRouteTypes {
     | '/_authenticated/whatsapp/followup'
     | '/_authenticated/whatsapp/holiday'
     | '/_authenticated/whatsapp/promo'
+    | '/_authenticated/whatsapp/sales-copilot'
     | '/_authenticated/whatsapp/status'
     | '/_authenticated/generate/'
     | '/_authenticated/whatsapp/'
@@ -919,6 +932,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWhatsappPromoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/whatsapp/sales-copilot': {
+      id: '/_authenticated/whatsapp/sales-copilot'
+      path: '/whatsapp/sales-copilot'
+      fullPath: '/whatsapp/sales-copilot'
+      preLoaderRoute: typeof AuthenticatedWhatsappSalesCopilotRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/whatsapp/status': {
       id: '/_authenticated/whatsapp/status'
       path: '/whatsapp/status'
@@ -971,6 +991,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedWhatsappFollowupRoute: typeof AuthenticatedWhatsappFollowupRoute
   AuthenticatedWhatsappHolidayRoute: typeof AuthenticatedWhatsappHolidayRoute
   AuthenticatedWhatsappPromoRoute: typeof AuthenticatedWhatsappPromoRoute
+  AuthenticatedWhatsappSalesCopilotRoute: typeof AuthenticatedWhatsappSalesCopilotRoute
   AuthenticatedWhatsappStatusRoute: typeof AuthenticatedWhatsappStatusRoute
   AuthenticatedGenerateIndexRoute: typeof AuthenticatedGenerateIndexRoute
   AuthenticatedWhatsappIndexRoute: typeof AuthenticatedWhatsappIndexRoute
@@ -1000,6 +1021,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedWhatsappFollowupRoute: AuthenticatedWhatsappFollowupRoute,
   AuthenticatedWhatsappHolidayRoute: AuthenticatedWhatsappHolidayRoute,
   AuthenticatedWhatsappPromoRoute: AuthenticatedWhatsappPromoRoute,
+  AuthenticatedWhatsappSalesCopilotRoute:
+    AuthenticatedWhatsappSalesCopilotRoute,
   AuthenticatedWhatsappStatusRoute: AuthenticatedWhatsappStatusRoute,
   AuthenticatedGenerateIndexRoute: AuthenticatedGenerateIndexRoute,
   AuthenticatedWhatsappIndexRoute: AuthenticatedWhatsappIndexRoute,

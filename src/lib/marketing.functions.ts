@@ -80,3 +80,151 @@ export const askMarketingAssistant = createServerFn({ method: "POST" })
     try { result = JSON.parse(raw); } catch { result = { reply: raw, nextActions: [], suggestedTools: [] }; }
     return { ...result, remaining: context.credit.quota === null ? null : Math.max(0, context.credit.quota - context.credit.used) };
   });
+
+
+const WhatsAppSalesCopilotInput = z.object({
+  conversation: z.string().min(10).max(12000),
+  product: z.string().max(500).default(""),
+  tone: z.string().min(2).max(80).default("Friendly & professional"),
+});
+
+type WhatsAppSalesCopilotOutput = {
+  customerIntent: string;
+  leadStage: "new_lead" | "interested" | "objection" | "ready_to_buy" | "existing_customer" | "follow_up";
+  purchaseIntent: "low" | "medium" | "high";
+  summary: string;
+  suggestedReply: string;
+  alternativeReply: string;
+  objectionHandling: string;
+  nextAction: string;
+  followUpMessage: string;
+  questionsToAsk: string[];
+  salesSignals: string[];
+  warning?: string;
+};
+
+function parseMarketingJSON<T>(raw: string): T {
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) {
+      throw new Error("AI returned an invalid response. Please try again.");
+    }
+    return JSON.parse(match[0]) as T;
+  }
+}
+
+export const analyzeWhatsAppSales = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, withGenerationCredit])
+  .inputValidator((input: unknown) => WhatsAppSalesCopilotInput.parse(input))
+  .handler(async ({ data, context }) => {
+    await requireFeatureAccess({
+      supabase: context.supabase,
+      userId: context.userId,
+      feature: "whatsapp_sales_copilot",
+    });
+
+    const profile = await context.supabase
+      .from("profiles")
+      .select("business_name, industry, tone, target_audience")
+      .eq("id", context.userId)
+      .maybeSingle();
+
+    const brand = profile.data ?? {};
+
+    const raw = await chatCompletion({
+      messages: [
+        {
+          role: "system",
+          content: `${base}
+You are the WhatsApp Sales Copilot inside ContentNaija AI. Your job is to help a Nigerian business respond to real customer conversations in a helpful, ethical, conversion-focused way.
+
+Rules:
+- Analyze only the conversation and business context provided.
+- Never invent prices, stock, delivery fees, discounts, guarantees, policies, testimonials, customer names, or product facts.
+- If a fact is missing, phrase the response so the seller can confirm it.
+- Do not pressure, deceive, impersonate, or make unsupported urgency claims.
+- Keep suggested WhatsApp replies natural and concise. Use light Nigerian expressions or pidgin only when the selected tone makes it appropriate.
+- Identify the customer's likely buying stage and intent from the supplied messages.
+- If there is an objection, explain how to address it without arguing.
+- Return JSON only with this exact shape:
+{
+  "customerIntent": "string",
+  "leadStage": "new_lead|interested|objection|ready_to_buy|existing_customer|follow_up",
+  "purchaseIntent": "low|medium|high",
+  "summary": "string",
+  "suggestedReply": "string",
+  "alternativeReply": "string",
+  "objectionHandling": "string",
+  "nextAction": "string",
+  "followUpMessage": "string",
+  "questionsToAsk": ["string"],
+  "salesSignals": ["string"],
+  "warning": "string"
+}
+Use an empty string for warning when there is no material warning.`,
+        },
+        {
+          role: "user",
+          content: `Business context:
+${JSON.stringify(brand)}
+
+Product / offer supplied by seller:
+${data.product || "Not provided"}
+
+Desired reply tone:
+${data.tone}
+
+WhatsApp conversation:
+${data.conversation}`,
+        },
+      ],
+      temperature: 0.65,
+      response_format: { type: "json_object" },
+    });
+
+    const result = parseMarketingJSON<WhatsAppSalesCopilotOutput>(raw);
+
+    const allowedStages = new Set([
+      "new_lead",
+      "interested",
+      "objection",
+      "ready_to_buy",
+      "existing_customer",
+      "follow_up",
+    ]);
+    const allowedIntent = new Set(["low", "medium", "high"]);
+
+    if (!allowedStages.has(result.leadStage) || !allowedIntent.has(result.purchaseIntent)) {
+      throw new Error("AI returned an unexpected sales analysis. Please try again.");
+    }
+
+    if (!result.suggestedReply || !result.nextAction) {
+      throw new Error("AI returned an incomplete sales response. Please try again.");
+    }
+
+    try {
+      await context.supabase.from("generated_content").insert({
+        user_id: context.userId,
+        generator_type: "whatsapp_sales_copilot",
+        brand_id: null,
+        inputs: {
+          conversation: data.conversation,
+          product: data.product,
+          tone: data.tone,
+        },
+        output: result,
+      });
+    } catch (error) {
+      console.error("Failed to save WhatsApp Sales Copilot result:", error);
+    }
+
+    return {
+      ...result,
+      remaining:
+        context.credit.quota === null
+          ? null
+          : Math.max(0, context.credit.quota - context.credit.used),
+    };
+  });
