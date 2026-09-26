@@ -1,5 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+<<<<<<< HEAD
 import { Instagram, MessageCircle, FileImage, CalendarDays, ArrowRight, ImageIcon, Rocket, Lock, Megaphone, RefreshCw, MousePointerClick, Radar, UsersRound } from "lucide-react";
+=======
+import { Instagram, MessageCircle, FileImage, CalendarDays, ArrowRight, ImageIcon, Rocket, Lock } from "lucide-react";
+>>>>>>> origin/main
 import { useSubscriptionTier } from "@/components/FeatureGate";
 import { canAccessFeature, getRequiredTierForFeature } from "@/lib/entitlements";
 
@@ -16,11 +20,14 @@ const tools = [
   { to: "/generate/flyer", title: "Flyer Copy", desc: "Headline, bullets and CTA copy ready for your designer.", icon: FileImage },
   { to: "/generate/calendar", title: "Content Calendar", desc: "Plan a full week of posts in under 60 seconds.", icon: CalendarDays },
   { to: "/generate/image", title: "AI Image", desc: "Product, flyer & social images.", icon: ImageIcon, comingSoon: true },
+<<<<<<< HEAD
   { to: "/assistant", title: "AI Marketing Assistant", desc: "Tell ContentNaija your goal and get a complete marketing plan.", icon: Megaphone, highlight: true, feature: "marketing_assistant" },
   { to: "/performance", title: "Performance Predictor", desc: "Improve content before you publish with AI heuristics.", icon: MousePointerClick, feature: "performance_predictor" },
   { to: "/competitors", title: "Competitor Analyzer", desc: "Turn public competitor examples into opportunities.", icon: UsersRound, feature: "competitor_analyzer" },
   { to: "/trends", title: "Trend Radar", desc: "Find trend angles worth testing for your niche.", icon: Radar, feature: "trend_radar" },
   { to: "/ab-testing", title: "A/B Testing", desc: "Compare variants and build measurable experiments.", icon: RefreshCw, feature: "ab_testing" },
+=======
+>>>>>>> origin/main
 ] as const;
 
 function GenerateHub() {
@@ -52,11 +59,14 @@ function GenerateHub() {
                 "/generate/image": "image_generation",
                 "/generate/instagram": null,
                 "/generate/whatsapp": null,
+<<<<<<< HEAD
                 "/assistant": "marketing_assistant",
                 "/performance": "performance_predictor",
                 "/competitors": "competitor_analyzer",
                 "/trends": "trend_radar",
                 "/ab-testing": "ab_testing",
+=======
+>>>>>>> origin/main
               };
               const feature = featureMap[t.to];
               if (!feature) return null;

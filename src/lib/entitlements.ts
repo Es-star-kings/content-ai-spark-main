@@ -15,12 +15,16 @@ export type Feature =
   | "shareable_links"
   | "team_workspaces"
   | "client_sharing"
+<<<<<<< HEAD
   | "priority_ai"
   | "performance_predictor"
   | "competitor_analyzer"
   | "trend_radar"
   | "ab_testing"
   | "marketing_assistant";
+=======
+  | "priority_ai";
+>>>>>>> origin/main
 
 export const TIER_PRIORITY: Record<SubscriptionTier, number> = {
   free: 0,
@@ -44,11 +48,14 @@ export const FEATURE_REQUIREMENTS: Record<Feature, SubscriptionTier> = {
   team_workspaces: "agency",
   client_sharing: "agency",
   priority_ai: "pro",
+<<<<<<< HEAD
   performance_predictor: "pro",
   competitor_analyzer: "pro",
   trend_radar: "pro",
   ab_testing: "pro",
   marketing_assistant: "pro",
+=======
+>>>>>>> origin/main
 };
 
 export function getRequiredTierForFeature(feature: Feature): SubscriptionTier {
@@ -89,11 +96,14 @@ export function getFeatureLabel(feature: Feature): string {
     team_workspaces: "Team workspaces",
     client_sharing: "Client sharing",
     priority_ai: "Priority AI",
+<<<<<<< HEAD
     performance_predictor: "Performance Predictor",
     competitor_analyzer: "Competitor Analyzer",
     trend_radar: "Trend Radar",
     ab_testing: "A/B Testing",
     marketing_assistant: "AI Marketing Assistant",
+=======
+>>>>>>> origin/main
   };
   return labels[feature];
 }
