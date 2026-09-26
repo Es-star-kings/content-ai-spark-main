@@ -21,6 +21,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TemplatesRouteImport } from './routes/templates'
 import { Route as AuthenticatedAbTestingRouteImport } from './routes/_authenticated/ab-testing'
+import { Route as AuthenticatedAdGeneratorRouteImport } from './routes/_authenticated/ad-generator'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAnalyticsRouteImport } from './routes/_authenticated/analytics'
 import { Route as AuthenticatedAssistantRouteImport } from './routes/_authenticated/assistant'
@@ -116,6 +117,12 @@ const AuthenticatedAbTestingRoute = AuthenticatedAbTestingRouteImport.update({
   path: '/ab-testing',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAdGeneratorRoute =
+  AuthenticatedAdGeneratorRouteImport.update({
+    id: '/ad-generator',
+    path: '/ad-generator',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -321,6 +328,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/templates': typeof TemplatesRouteWithChildren
   '/ab-testing': typeof AuthenticatedAbTestingRoute
+  '/ad-generator': typeof AuthenticatedAdGeneratorRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/analytics': typeof AuthenticatedAnalyticsRoute
   '/assistant': typeof AuthenticatedAssistantRoute
@@ -369,6 +377,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/templates': typeof TemplatesRouteWithChildren
   '/ab-testing': typeof AuthenticatedAbTestingRoute
+  '/ad-generator': typeof AuthenticatedAdGeneratorRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/analytics': typeof AuthenticatedAnalyticsRoute
   '/assistant': typeof AuthenticatedAssistantRoute
@@ -419,6 +428,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/templates': typeof TemplatesRouteWithChildren
   '/_authenticated/ab-testing': typeof AuthenticatedAbTestingRoute
+  '/_authenticated/ad-generator': typeof AuthenticatedAdGeneratorRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/analytics': typeof AuthenticatedAnalyticsRoute
   '/_authenticated/assistant': typeof AuthenticatedAssistantRoute
@@ -469,6 +479,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/templates'
     | '/ab-testing'
+    | '/ad-generator'
     | '/admin'
     | '/analytics'
     | '/assistant'
@@ -517,6 +528,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/templates'
     | '/ab-testing'
+    | '/ad-generator'
     | '/admin'
     | '/analytics'
     | '/assistant'
@@ -566,6 +578,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/templates'
     | '/_authenticated/ab-testing'
+    | '/_authenticated/ad-generator'
     | '/_authenticated/admin'
     | '/_authenticated/analytics'
     | '/_authenticated/assistant'
@@ -706,6 +719,13 @@ declare module '@tanstack/react-router' {
       path: '/ab-testing'
       fullPath: '/ab-testing'
       preLoaderRoute: typeof AuthenticatedAbTestingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/ad-generator': {
+      id: '/_authenticated/ad-generator'
+      path: '/ad-generator'
+      fullPath: '/ad-generator'
+      preLoaderRoute: typeof AuthenticatedAdGeneratorRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin': {
@@ -969,6 +989,7 @@ const AuthenticatedAdminRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAbTestingRoute: typeof AuthenticatedAbTestingRoute
+  AuthenticatedAdGeneratorRoute: typeof AuthenticatedAdGeneratorRoute
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedAnalyticsRoute: typeof AuthenticatedAnalyticsRoute
   AuthenticatedAssistantRoute: typeof AuthenticatedAssistantRoute
@@ -999,6 +1020,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAbTestingRoute: AuthenticatedAbTestingRoute,
+  AuthenticatedAdGeneratorRoute: AuthenticatedAdGeneratorRoute,
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedAnalyticsRoute: AuthenticatedAnalyticsRoute,
   AuthenticatedAssistantRoute: AuthenticatedAssistantRoute,

@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet, redirect, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Sparkles, LayoutDashboard, Wand2, History, Settings as SettingsIcon, LogOut, BarChart3, Building2, Shield, CalendarDays, Users, Menu, MessageCircle, Bot, Gauge, Radar, Split, UsersRound } from "lucide-react";
+import { Sparkles, LayoutDashboard, Wand2, History, Settings as SettingsIcon, LogOut, BarChart3, Building2, Shield, CalendarDays, Users, Menu, MessageCircle, Bot, Gauge, Radar, Split, Megaphone, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
@@ -31,6 +31,7 @@ const baseNav = [
   { to: "/history", label: "History", icon: History },
   { to: "/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/assistant", label: "AI Assistant", icon: Bot },
+  { to: "/ad-generator", label: "Ad Generator", icon: Megaphone },
   { to: "/performance", label: "Performance", icon: Gauge },
   { to: "/trends", label: "Trend Radar", icon: Radar },
   { to: "/ab-testing", label: "A/B Testing", icon: Split },
@@ -114,8 +115,8 @@ function AuthedLayout() {
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-72 p-0">
-                <SheetHeader className="border-b border-border p-4">
+              <SheetContent side="left" className="flex h-[100dvh] w-72 flex-col overflow-hidden p-0">
+                <SheetHeader className="shrink-0 border-b border-border p-4">
                   <SheetTitle className="flex items-center gap-2">
                     <span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-primary">
                       <Sparkles className="h-3.5 w-3.5 text-primary-foreground" />
@@ -124,12 +125,12 @@ function AuthedLayout() {
                   </SheetTitle>
                 </SheetHeader>
                 {activeBrand && (
-                  <Link to="/brands" onClick={() => setMenuOpen(false)} className="mx-4 mt-4 flex items-center gap-2 rounded-lg border border-border bg-background/60 px-3 py-2 text-xs">
+                  <Link to="/brands" onClick={() => setMenuOpen(false)} className="mx-4 mt-4 shrink-0 flex items-center gap-2 rounded-lg border border-border bg-background/60 px-3 py-2 text-xs">
                     <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: activeBrand.brand_color || "#10B981" }} />
                     <span className="min-w-0 flex-1 truncate"><span className="text-muted-foreground">Brand: </span>{activeBrand.name}</span>
                   </Link>
                 )}
-                <nav className="mt-4 flex flex-col gap-1 px-2 pb-4">
+                <nav className="mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-6 pr-2 [scrollbar-width:thin]">
                   {nav.map((n) => (
                     <Link
                       key={n.to}

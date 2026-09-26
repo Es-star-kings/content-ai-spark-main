@@ -21,7 +21,8 @@ export type Feature =
   | "trend_radar"
   | "ab_testing"
   | "marketing_assistant"
-  | "whatsapp_sales_copilot";
+  | "whatsapp_sales_copilot"
+  | "ai_ad_generator";
 
 export const TIER_PRIORITY: Record<SubscriptionTier, number> = {
   free: 0,
@@ -51,6 +52,7 @@ export const FEATURE_REQUIREMENTS: Record<Feature, SubscriptionTier> = {
   ab_testing: "pro",
   marketing_assistant: "pro",
   whatsapp_sales_copilot: "pro",
+  ai_ad_generator: "pro",
 };
 
 export function getRequiredTierForFeature(feature: Feature): SubscriptionTier {
@@ -105,6 +107,7 @@ export function getFeatureLabel(feature: Feature): string {
     ab_testing: "A/B Testing",
     marketing_assistant: "AI Marketing Assistant",
     whatsapp_sales_copilot: "WhatsApp Sales Copilot",
+    ai_ad_generator: "AI Ad Generator",
   };
 
   return labels[feature];

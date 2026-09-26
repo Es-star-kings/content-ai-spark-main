@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Instagram, MessageCircle, FileImage, CalendarDays, ArrowRight, ImageIcon, Rocket, Lock, Megaphone, RefreshCw, MousePointerClick, Radar, UsersRound } from "lucide-react";
+import { Instagram, MessageCircle, FileImage, CalendarDays, ArrowRight, ImageIcon, Rocket, Lock, Megaphone, RefreshCw, MousePointerClick, Radar, UsersRound, WandSparkles } from "lucide-react";
 import { useSubscriptionTier } from "@/components/FeatureGate";
 import { canAccessFeature, getRequiredTierForFeature } from "@/lib/entitlements";
 
@@ -11,11 +11,13 @@ export const Route = createFileRoute("/_authenticated/generate/")({
 
 const tools = [
   { to: "/generate/instagram", title: "Instagram Caption", desc: "High-converting captions with Naija-flavoured hashtags.", icon: Instagram },
+  { to: "/whatsapp/sales-copilot", title: "WhatsApp Sales Copilot", desc: "Turn customer chats into replies, objection handling and next sales actions.", icon: MessageCircle, highlight: true, feature: "whatsapp_sales_copilot" },
   { to: "/whatsapp", title: "WhatsApp Marketing Suite", desc: "Broadcasts, Status, follow-ups, promos & holiday campaigns.", icon: MessageCircle, highlight: true },
   { to: "/generate/whatsapp", title: "WhatsApp Campaign (classic)", desc: "The original 3-angle campaign writer.", icon: MessageCircle },
   { to: "/generate/flyer", title: "Flyer Copy", desc: "Headline, bullets and CTA copy ready for your designer.", icon: FileImage },
   { to: "/generate/calendar", title: "Content Calendar", desc: "Plan a full week of posts in under 60 seconds.", icon: CalendarDays },
   { to: "/generate/image", title: "AI Image", desc: "Product, flyer & social images.", icon: ImageIcon, comingSoon: true },
+  { to: "/ad-generator", title: "AI Ad Generator", desc: "Create platform-ready ad copy, hooks, headlines and creative direction.", icon: WandSparkles, highlight: true, feature: "ai_ad_generator" },
   { to: "/assistant", title: "AI Marketing Assistant", desc: "Tell ContentNaija your goal and get a complete marketing plan.", icon: Megaphone, highlight: true, feature: "marketing_assistant" },
   { to: "/performance", title: "Performance Predictor", desc: "Improve content before you publish with AI heuristics.", icon: MousePointerClick, feature: "performance_predictor" },
   { to: "/competitors", title: "Competitor Analyzer", desc: "Turn public competitor examples into opportunities.", icon: UsersRound, feature: "competitor_analyzer" },
@@ -52,6 +54,8 @@ function GenerateHub() {
                 "/generate/image": "image_generation",
                 "/generate/instagram": null,
                 "/generate/whatsapp": null,
+                "/ad-generator": "ai_ad_generator",
+                "/whatsapp/sales-copilot": "whatsapp_sales_copilot",
                 "/assistant": "marketing_assistant",
                 "/performance": "performance_predictor",
                 "/competitors": "competitor_analyzer",
