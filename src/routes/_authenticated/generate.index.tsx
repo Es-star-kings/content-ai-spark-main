@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Instagram, MessageCircle, FileImage, CalendarDays, ArrowRight, ImageIcon, Rocket, Lock, Megaphone, RefreshCw, MousePointerClick, Radar, UsersRound, WandSparkles } from "lucide-react";
+import { Instagram, MessageCircle, FileImage, CalendarDays, ArrowRight, ImageIcon, Rocket, Lock, Megaphone, RefreshCw, Clapperboard, Palette, MousePointerClick, Radar, UsersRound, WandSparkles } from "lucide-react";
 import { useSubscriptionTier } from "@/components/FeatureGate";
 import { canAccessFeature, getRequiredTierForFeature } from "@/lib/entitlements";
 
@@ -18,6 +18,8 @@ const tools = [
   { to: "/generate/calendar", title: "Content Calendar", desc: "Plan a full week of posts in under 60 seconds.", icon: CalendarDays },
   { to: "/generate/image", title: "AI Image", desc: "Product, flyer & social images.", icon: ImageIcon, comingSoon: true },
   { to: "/ad-generator", title: "AI Ad Generator", desc: "Create platform-ready ad copy, hooks, headlines and creative direction.", icon: WandSparkles, highlight: true, feature: "ai_ad_generator" },
+  { to: "/video-ads", title: "AI Video Ads", desc: "Build short-form video concepts, storyboards, voiceovers and edit plans.", icon: Clapperboard, highlight: true, feature: "ai_video_ads" },
+  { to: "/creative-studio", title: "AI Creative Studio", desc: "Turn one brief into coordinated campaign copy, visual direction and creative angles.", icon: Palette, highlight: true, feature: "ai_creative_studio" },
   { to: "/assistant", title: "AI Marketing Assistant", desc: "Tell ContentNaija your goal and get a complete marketing plan.", icon: Megaphone, highlight: true, feature: "marketing_assistant" },
   { to: "/performance", title: "Performance Predictor", desc: "Improve content before you publish with AI heuristics.", icon: MousePointerClick, feature: "performance_predictor" },
   { to: "/competitors", title: "Competitor Analyzer", desc: "Turn public competitor examples into opportunities.", icon: UsersRound, feature: "competitor_analyzer" },
@@ -55,6 +57,8 @@ function GenerateHub() {
                 "/generate/instagram": null,
                 "/generate/whatsapp": null,
                 "/ad-generator": "ai_ad_generator",
+                "/video-ads": "ai_video_ads",
+                "/creative-studio": "ai_creative_studio",
                 "/whatsapp/sales-copilot": "whatsapp_sales_copilot",
                 "/assistant": "marketing_assistant",
                 "/performance": "performance_predictor",

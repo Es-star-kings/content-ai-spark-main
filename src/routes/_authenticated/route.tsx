@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet, redirect, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Sparkles, LayoutDashboard, Wand2, History, Settings as SettingsIcon, LogOut, BarChart3, Building2, Shield, CalendarDays, Users, Menu, MessageCircle, Bot, Gauge, Radar, Split, Megaphone, UsersRound } from "lucide-react";
+import { Clapperboard, Palette, Sparkles, LayoutDashboard, Wand2, History, Settings as SettingsIcon, LogOut, BarChart3, Building2, Shield, CalendarDays, Users, Menu, MessageCircle, Bot, Gauge, Radar, Split, Megaphone, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
@@ -32,6 +32,8 @@ const baseNav = [
   { to: "/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/assistant", label: "AI Assistant", icon: Bot },
   { to: "/ad-generator", label: "Ad Generator", icon: Megaphone },
+  { to: "/video-ads", label: "AI Video Ads", icon: Clapperboard },
+  { to: "/creative-studio", label: "Creative Studio", icon: Palette },
   { to: "/performance", label: "Performance", icon: Gauge },
   { to: "/trends", label: "Trend Radar", icon: Radar },
   { to: "/ab-testing", label: "A/B Testing", icon: Split },

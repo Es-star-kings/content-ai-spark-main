@@ -22,7 +22,9 @@ export type Feature =
   | "ab_testing"
   | "marketing_assistant"
   | "whatsapp_sales_copilot"
-  | "ai_ad_generator";
+  | "ai_ad_generator"
+  | "ai_video_ads"
+  | "ai_creative_studio";
 
 export const TIER_PRIORITY: Record<SubscriptionTier, number> = {
   free: 0,
@@ -53,6 +55,8 @@ export const FEATURE_REQUIREMENTS: Record<Feature, SubscriptionTier> = {
   marketing_assistant: "pro",
   whatsapp_sales_copilot: "pro",
   ai_ad_generator: "pro",
+  ai_video_ads: "pro",
+  ai_creative_studio: "pro",
 };
 
 export function getRequiredTierForFeature(feature: Feature): SubscriptionTier {
@@ -108,6 +112,8 @@ export function getFeatureLabel(feature: Feature): string {
     marketing_assistant: "AI Marketing Assistant",
     whatsapp_sales_copilot: "WhatsApp Sales Copilot",
     ai_ad_generator: "AI Ad Generator",
+    ai_video_ads: "AI Video Ads",
+    ai_creative_studio: "AI Creative Studio",
   };
 
   return labels[feature];

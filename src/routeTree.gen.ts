@@ -27,6 +27,7 @@ import { Route as AuthenticatedAnalyticsRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAssistantRouteImport } from './routes/_authenticated/assistant'
 import { Route as AuthenticatedBrandsRouteImport } from './routes/_authenticated/brands'
 import { Route as AuthenticatedCompetitorsRouteImport } from './routes/_authenticated/competitors'
+import { Route as AuthenticatedCreativeStudioRouteImport } from './routes/_authenticated/creative-studio'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticated/history'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
@@ -35,6 +36,7 @@ import { Route as AuthenticatedScheduleRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedTeamRouteImport } from './routes/_authenticated/team'
 import { Route as AuthenticatedTrendsRouteImport } from './routes/_authenticated/trends'
+import { Route as AuthenticatedVideoAdsRouteImport } from './routes/_authenticated/video-ads'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as ForIndustryRouteImport } from './routes/for.$industry'
@@ -149,6 +151,12 @@ const AuthenticatedCompetitorsRoute =
     path: '/competitors',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedCreativeStudioRoute =
+  AuthenticatedCreativeStudioRouteImport.update({
+    id: '/creative-studio',
+    path: '/creative-studio',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -188,6 +196,11 @@ const AuthenticatedTeamRoute = AuthenticatedTeamRouteImport.update({
 const AuthenticatedTrendsRoute = AuthenticatedTrendsRouteImport.update({
   id: '/trends',
   path: '/trends',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedVideoAdsRoute = AuthenticatedVideoAdsRouteImport.update({
+  id: '/video-ads',
+  path: '/video-ads',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
@@ -334,6 +347,7 @@ export interface FileRoutesByFullPath {
   '/assistant': typeof AuthenticatedAssistantRoute
   '/brands': typeof AuthenticatedBrandsRoute
   '/competitors': typeof AuthenticatedCompetitorsRoute
+  '/creative-studio': typeof AuthenticatedCreativeStudioRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/history': typeof AuthenticatedHistoryRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
@@ -342,6 +356,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRoute
   '/team': typeof AuthenticatedTeamRoute
   '/trends': typeof AuthenticatedTrendsRoute
+  '/video-ads': typeof AuthenticatedVideoAdsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/for/$industry': typeof ForIndustryRoute
@@ -383,6 +398,7 @@ export interface FileRoutesByTo {
   '/assistant': typeof AuthenticatedAssistantRoute
   '/brands': typeof AuthenticatedBrandsRoute
   '/competitors': typeof AuthenticatedCompetitorsRoute
+  '/creative-studio': typeof AuthenticatedCreativeStudioRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/history': typeof AuthenticatedHistoryRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
@@ -391,6 +407,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/team': typeof AuthenticatedTeamRoute
   '/trends': typeof AuthenticatedTrendsRoute
+  '/video-ads': typeof AuthenticatedVideoAdsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/for/$industry': typeof ForIndustryRoute
@@ -434,6 +451,7 @@ export interface FileRoutesById {
   '/_authenticated/assistant': typeof AuthenticatedAssistantRoute
   '/_authenticated/brands': typeof AuthenticatedBrandsRoute
   '/_authenticated/competitors': typeof AuthenticatedCompetitorsRoute
+  '/_authenticated/creative-studio': typeof AuthenticatedCreativeStudioRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/history': typeof AuthenticatedHistoryRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
@@ -442,6 +460,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/team': typeof AuthenticatedTeamRoute
   '/_authenticated/trends': typeof AuthenticatedTrendsRoute
+  '/_authenticated/video-ads': typeof AuthenticatedVideoAdsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/for/$industry': typeof ForIndustryRoute
@@ -485,6 +504,7 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/brands'
     | '/competitors'
+    | '/creative-studio'
     | '/dashboard'
     | '/history'
     | '/onboarding'
@@ -493,6 +513,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/team'
     | '/trends'
+    | '/video-ads'
     | '/auth/callback'
     | '/blog/$slug'
     | '/for/$industry'
@@ -534,6 +555,7 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/brands'
     | '/competitors'
+    | '/creative-studio'
     | '/dashboard'
     | '/history'
     | '/onboarding'
@@ -542,6 +564,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/team'
     | '/trends'
+    | '/video-ads'
     | '/auth/callback'
     | '/blog/$slug'
     | '/for/$industry'
@@ -584,6 +607,7 @@ export interface FileRouteTypes {
     | '/_authenticated/assistant'
     | '/_authenticated/brands'
     | '/_authenticated/competitors'
+    | '/_authenticated/creative-studio'
     | '/_authenticated/dashboard'
     | '/_authenticated/history'
     | '/_authenticated/onboarding'
@@ -592,6 +616,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/team'
     | '/_authenticated/trends'
+    | '/_authenticated/video-ads'
     | '/auth/callback'
     | '/blog/$slug'
     | '/for/$industry'
@@ -763,6 +788,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCompetitorsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/creative-studio': {
+      id: '/_authenticated/creative-studio'
+      path: '/creative-studio'
+      fullPath: '/creative-studio'
+      preLoaderRoute: typeof AuthenticatedCreativeStudioRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
@@ -817,6 +849,13 @@ declare module '@tanstack/react-router' {
       path: '/trends'
       fullPath: '/trends'
       preLoaderRoute: typeof AuthenticatedTrendsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/video-ads': {
+      id: '/_authenticated/video-ads'
+      path: '/video-ads'
+      fullPath: '/video-ads'
+      preLoaderRoute: typeof AuthenticatedVideoAdsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/auth/callback': {
@@ -995,6 +1034,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAssistantRoute: typeof AuthenticatedAssistantRoute
   AuthenticatedBrandsRoute: typeof AuthenticatedBrandsRoute
   AuthenticatedCompetitorsRoute: typeof AuthenticatedCompetitorsRoute
+  AuthenticatedCreativeStudioRoute: typeof AuthenticatedCreativeStudioRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedHistoryRoute: typeof AuthenticatedHistoryRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
@@ -1003,6 +1043,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedTeamRoute: typeof AuthenticatedTeamRoute
   AuthenticatedTrendsRoute: typeof AuthenticatedTrendsRoute
+  AuthenticatedVideoAdsRoute: typeof AuthenticatedVideoAdsRoute
   AuthenticatedGenerateCalendarRoute: typeof AuthenticatedGenerateCalendarRoute
   AuthenticatedGenerateFlyerRoute: typeof AuthenticatedGenerateFlyerRoute
   AuthenticatedGenerateImageRoute: typeof AuthenticatedGenerateImageRoute
@@ -1026,6 +1067,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAssistantRoute: AuthenticatedAssistantRoute,
   AuthenticatedBrandsRoute: AuthenticatedBrandsRoute,
   AuthenticatedCompetitorsRoute: AuthenticatedCompetitorsRoute,
+  AuthenticatedCreativeStudioRoute: AuthenticatedCreativeStudioRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedHistoryRoute: AuthenticatedHistoryRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
@@ -1034,6 +1076,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedTeamRoute: AuthenticatedTeamRoute,
   AuthenticatedTrendsRoute: AuthenticatedTrendsRoute,
+  AuthenticatedVideoAdsRoute: AuthenticatedVideoAdsRoute,
   AuthenticatedGenerateCalendarRoute: AuthenticatedGenerateCalendarRoute,
   AuthenticatedGenerateFlyerRoute: AuthenticatedGenerateFlyerRoute,
   AuthenticatedGenerateImageRoute: AuthenticatedGenerateImageRoute,
