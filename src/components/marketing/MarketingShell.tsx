@@ -6,7 +6,7 @@ import { ArrowRight, Sparkles } from "lucide-react";
 
 export function MarketingShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="theme-surface min-h-screen bg-background">
       <Navbar />
       <main>{children}</main>
       <Footer />

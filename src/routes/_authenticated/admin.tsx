@@ -1,4 +1,5 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import type React from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -20,6 +21,10 @@ import {
   getMyRoles,
   setUserRole,
   updateContactMessageStatus,
+  getAdminBlogPosts,
+  getAdminBlogAnalytics,
+  saveBlogPost,
+  deleteBlogPost,
 } from "@/lib/generators.functions";
 
 import {
@@ -47,6 +52,9 @@ import {
 } from "lucide-react";
 
 import { toast } from "sonner";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { calculateReadTime, slugify, BLOG_CATEGORIES } from "@/lib/blog";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminPage,
@@ -941,6 +949,8 @@ function AdminPage() {
           </Card>
         </section>
 
+        <BlogCmsSection />
+
         {/* FOOTER */}
 
         <div className="flex items-center justify-between py-8 text-xs text-muted-foreground">
@@ -1168,3 +1178,66 @@ function formatDate(value: string) {
     timeStyle: "short",
   });
 }
+
+function BlogCmsSection() {
+  const list = useServerFn(getAdminBlogPosts);
+  const analytics = useServerFn(getAdminBlogAnalytics);
+  const save = useServerFn(saveBlogPost);
+  const remove = useServerFn(deleteBlogPost);
+  const postsQ = useQuery({ queryKey: ["admin-blog-posts"], queryFn: () => list(), retry: false });
+  const analyticsQ = useQuery({ queryKey: ["admin-blog-analytics"], queryFn: () => analytics(), retry: false });
+  const [editingId, setEditingId] = useState<string | undefined>();
+  const [title, setTitle] = useState("");
+  const [slug, setSlug] = useState("");
+  const [description, setDescription] = useState("");
+  const [content, setContent] = useState("");
+  const [category, setCategory] = useState(BLOG_CATEGORIES[0]);
+  const [tags, setTags] = useState("");
+  const [coverUrl, setCoverUrl] = useState("");
+  const [author, setAuthor] = useState("Team ContentNaija");
+  const [status, setStatus] = useState<"draft" | "published">("draft");
+  const [featured, setFeatured] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const posts = (postsQ.data?.posts ?? []) as any[];
+  const categories = Array.from(new Set([...BLOG_CATEGORIES, ...posts.map((p) => p.category)]));
+
+  const reset = () => { setEditingId(undefined); setTitle(""); setSlug(""); setDescription(""); setContent(""); setCategory(BLOG_CATEGORIES[0]); setTags(""); setCoverUrl(""); setAuthor("Team ContentNaija"); setStatus("draft"); setFeatured(false); };
+  const edit = (p: any) => { setEditingId(p.id); setTitle(p.title); setSlug(p.slug); setDescription(p.description); setContent(p.content); setCategory(p.category); setTags((p.tags ?? []).join(", ")); setCoverUrl(p.cover_url ?? ""); setAuthor(p.author); setStatus(p.status); setFeatured(!!p.featured); };
+
+  const submit = async () => {
+    if (!title.trim() || !content.trim()) { toast.error("Title and content are required"); return; }
+    setSaving(true);
+    try {
+      await save({ data: { id: editingId, slug: slugify(slug || title), title: title.trim(), description: description.trim(), content: content.trim(), cover_url: coverUrl.trim() || null, author: author.trim() || "Team ContentNaija", category, tags: tags.split(",").map((x) => x.trim()).filter(Boolean), status, featured, read_min: calculateReadTime(content) } });
+      toast.success(status === "published" ? "Article published" : "Draft saved"); reset(); await postsQ.refetch(); await analyticsQ.refetch();
+    } catch (e: any) { toast.error(e?.message ?? "Could not save article"); } finally { setSaving(false); }
+  };
+
+  const destroy = async (id: string) => {
+    if (!window.confirm("Delete this article permanently?")) return;
+    try { await remove({ data: { id } }); toast.success("Article deleted"); if (editingId === id) reset(); await postsQ.refetch(); await analyticsQ.refetch(); } catch (e: any) { toast.error(e?.message ?? "Could not delete article"); }
+  };
+
+  return <section className="mt-6" id="blog-cms">
+    <Card className="overflow-hidden border-border/60">
+      <CardHeader className="border-b border-border/50">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><CardTitle className="text-base">Blog CMS</CardTitle><p className="mt-1 text-xs text-muted-foreground">Create, edit, publish and track your public articles.</p></div><div className="flex gap-2"><Badge variant="secondary">{analyticsQ.data?.publishedPosts ?? 0} published</Badge><Badge variant="outline">{analyticsQ.data?.totalViews ?? 0} views</Badge><Button size="sm" variant="outline" onClick={reset}>New article</Button></div></div>
+      </CardHeader>
+      <CardContent className="grid gap-6 p-6 xl:grid-cols-[1.15fr_.85fr]">
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2"><BlogField label="Title"><Input value={title} onChange={(e) => { setTitle(e.target.value); if (!editingId && !slug) setSlug(slugify(e.target.value)); }} placeholder="10 WhatsApp marketing ideas for Nigerian SMEs" /></BlogField><BlogField label="Slug"><Input value={slug} onChange={(e) => setSlug(slugify(e.target.value))} placeholder="whatsapp-marketing-ideas" /></BlogField></div>
+          <BlogField label="Description"><Textarea value={description} onChange={(e) => setDescription(e.target.value)} className="min-h-20" placeholder="Short SEO/social description..." /></BlogField>
+          <div className="grid gap-4 sm:grid-cols-2"><BlogField label="Category"><select value={category} onChange={(e) => setCategory(e.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">Select category</option>{categories.map((c) => <option key={c}>{c}</option>)}</select></BlogField><BlogField label="Tags"><Input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="WhatsApp, Growth, AI" /></BlogField></div>
+          <div className="grid gap-4 sm:grid-cols-2"><BlogField label="Author"><Input value={author} onChange={(e) => setAuthor(e.target.value)} /></BlogField><BlogField label="Cover image URL"><Input value={coverUrl} onChange={(e) => setCoverUrl(e.target.value)} placeholder="https://..." /></BlogField></div>
+          <BlogField label="Article content"><Textarea value={content} onChange={(e) => setContent(e.target.value)} className="min-h-[300px] font-mono text-sm" placeholder="# Article title\n\nWrite in simple Markdown..." /></BlogField>
+          <div className="flex flex-wrap items-center gap-5 rounded-xl border border-border bg-muted/20 p-4"><label className="flex items-center gap-2 text-sm"><Checkbox checked={featured} onCheckedChange={(v) => setFeatured(v === true)} /> Featured</label><label className="flex items-center gap-2 text-sm"><span className="text-muted-foreground">Status</span><select value={status} onChange={(e) => setStatus(e.target.value as "draft" | "published")} className="h-9 rounded-md border border-input bg-background px-2 text-sm"><option value="draft">Draft</option><option value="published">Published</option></select></label><span className="text-xs text-muted-foreground">Reading time: {calculateReadTime(content)} min</span></div>
+          <div className="flex gap-2"><Button onClick={submit} disabled={saving}>{saving ? "Saving..." : status === "published" ? "Publish article" : "Save draft"}</Button>{editingId && <Button variant="outline" onClick={reset}>Cancel</Button>}</div>
+        </div>
+        <div className="space-y-4"><div className="rounded-xl border border-border bg-muted/20 p-4"><p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Most read</p><div className="mt-3 space-y-3">{(analyticsQ.data?.topPosts ?? []).slice(0, 5).map((p: any, i: number) => <div key={p.id} className="flex items-center justify-between gap-3"><p className="min-w-0 truncate text-sm"><span className="mr-2 text-muted-foreground">{i + 1}.</span>{p.title}</p><span className="shrink-0 text-xs font-semibold">{p.views_count}</span></div>)}{!analyticsQ.data?.topPosts?.length && <p className="text-sm text-muted-foreground">Publish an article to start collecting analytics.</p>}</div></div><div className="overflow-hidden rounded-xl border border-border"><div className="border-b border-border bg-muted/20 px-4 py-3 text-sm font-semibold">All articles</div>{posts.length ? posts.map((p: any) => <div key={p.id} className="flex flex-col gap-2 border-b border-border px-4 py-3 last:border-0 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="truncate text-sm font-medium">{p.title}</p><p className="text-xs text-muted-foreground">{p.category} • {p.status} • {p.views_count} views</p></div><div className="flex gap-1"><Button size="sm" variant="outline" onClick={() => edit(p)}>Edit</Button><Button size="sm" variant="ghost" onClick={() => destroy(p.id)} className="text-destructive">Delete</Button></div></div>) : <div className="p-6 text-center text-sm text-muted-foreground">No articles.</div>}</div></div>
+      </CardContent>
+    </Card>
+  </section>;
+}
+
+function BlogField({ label, children }: { label: string; children: React.ReactNode }) { return <label className="block space-y-1.5"><span className="text-xs font-semibold text-muted-foreground">{label}</span>{children}</label>; }

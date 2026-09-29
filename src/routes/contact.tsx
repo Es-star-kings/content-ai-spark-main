@@ -74,17 +74,17 @@ function ContactPage() {
 
           <aside className="space-y-4">
             {[
-              { icon: Mail, label: "Email", value: "hello@contentnaija.ai" },
-              { icon: MessageCircle, label: "WhatsApp", value: "+234 800 000 0000" },
-              { icon: Instagram, label: "Instagram", value: "@contentnaija.ai" },
-            ].map(({ icon: Icon, label, value }) => (
-              <div key={label} className="flex items-start gap-3 rounded-xl border border-border bg-card p-4">
+              { icon: Mail, label: "Email", value: "hellocontentnaija.ai@gmail.com", href: "mailto:hellocontentnaija.ai@gmail.com" },
+              { icon: MessageCircle, label: "WhatsApp", value: "09138820284", href: "https://wa.me/2348000000000" },
+              { icon: Instagram, label: "Instagram", value: "@contentnaija.ai", href: "https://instagram.com/contentnaija.ai" },
+            ].map(({ icon: Icon, label, value, href }) => (
+              <a key={label} href={href} target={label === "Instagram" ? "_blank" : undefined} rel={label === "Instagram" ? "noreferrer" : undefined} className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 transition hover:-translate-y-0.5 hover:border-primary/50">
                 <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary/10 text-primary"><Icon className="h-4 w-4" /></span>
                 <div>
                   <p className="text-xs text-muted-foreground">{label}</p>
                   <p className="text-sm font-medium">{value}</p>
                 </div>
-              </div>
+              </a>
             ))}
           </aside>
         </div>

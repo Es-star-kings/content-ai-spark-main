@@ -846,6 +846,91 @@ export const setUserRole = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+
+// ---------- Blog CMS ----------
+
+const BlogPostInput = z.object({
+  id: z.string().uuid().optional(),
+  slug: z.string().trim().min(1).max(160).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase words separated by hyphens"),
+  title: z.string().trim().min(1).max(180),
+  description: z.string().trim().min(1).max(320),
+  content: z.string().trim().min(1).max(100000),
+  cover_url: z.string().trim().url().max(2000).nullable().optional(),
+  author: z.string().trim().min(1).max(120),
+  category: z.string().trim().min(1).max(80),
+  tags: z.array(z.string().trim().min(1).max(40)).max(12),
+  status: z.enum(["draft", "published"]),
+  featured: z.boolean(),
+  read_min: z.number().int().min(1).max(120),
+});
+
+export const getAdminBlogPosts = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await (supabaseAdmin as any)
+      .from("blog_posts")
+      .select("id, slug, title, description, content, cover_url, author, category, tags, status, featured, read_min, published_at, views_count, created_at, updated_at")
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return { posts: data ?? [] };
+  });
+
+export const saveBlogPost = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => BlogPostInput.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const payload = {
+      slug: data.slug,
+      title: data.title,
+      description: data.description,
+      content: data.content,
+      cover_url: data.cover_url || null,
+      author: data.author,
+      category: data.category,
+      tags: data.tags,
+      status: data.status,
+      featured: data.featured,
+      read_min: data.read_min,
+      published_at: data.status === "published" ? new Date().toISOString() : null,
+    };
+    const query = data.id
+      ? (supabaseAdmin as any).from("blog_posts").update(payload).eq("id", data.id).select("id").single()
+      : (supabaseAdmin as any).from("blog_posts").insert(payload).select("id").single();
+    const { data: saved, error } = await query;
+    if (error) throw new Error(error.message);
+    return { id: saved?.id };
+  });
+
+export const deleteBlogPost = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await (supabaseAdmin as any).from("blog_posts").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const getAdminBlogAnalytics = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [{ count: totalPosts }, { count: publishedPosts }, { data: posts }, { count: totalViews }] = await Promise.all([
+      (supabaseAdmin as any).from("blog_posts").select("id", { count: "exact", head: true }),
+      (supabaseAdmin as any).from("blog_posts").select("id", { count: "exact", head: true }).eq("status", "published"),
+      (supabaseAdmin as any).from("blog_posts").select("id, title, views_count, status, published_at").order("views_count", { ascending: false }).limit(5),
+      (supabaseAdmin as any).from("blog_post_views").select("id", { count: "exact", head: true }),
+    ]);
+    if (!posts) throw new Error("Unable to load blog analytics");
+    return { totalPosts: totalPosts ?? 0, publishedPosts: publishedPosts ?? 0, totalViews: totalViews ?? 0, topPosts: posts };
+  });
+
 // ---------- Contact inbox ----------
 
 const ContactMessageInput = z.object({

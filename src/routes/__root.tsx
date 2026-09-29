@@ -113,6 +113,12 @@ function RootComponent() {
   const router = useRouter();
 
   useEffect(() => {
+    const saved = window.localStorage.getItem("contentnaija-theme");
+    const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+    document.documentElement.classList.toggle("dark", saved === "dark" || (!saved && prefersDark));
+  }, []);
+
+  useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       router.invalidate();

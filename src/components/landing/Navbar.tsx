@@ -4,6 +4,7 @@ import { Sparkles, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { LanguageSelector } from "@/components/LanguageSelector";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
@@ -34,6 +35,7 @@ export function Navbar() {
 
         <div className="hidden items-center gap-2 md:flex">
           <LanguageSelector />
+          <ThemeToggle />
           <Link to="/auth"><Button variant="ghost" size="sm">{t("nav.login")}</Button></Link>
           <Link to="/auth" search={{ mode: "register" }}>
             <Button size="sm" className="bg-gradient-primary text-primary-foreground shadow-elegant hover:opacity-95">{t("nav.getStarted")}</Button>
@@ -42,6 +44,7 @@ export function Navbar() {
 
         <div className="flex items-center gap-1 md:hidden">
           <LanguageSelector compact />
+          <ThemeToggle compact />
           <button onClick={() => setOpen((v) => !v)} aria-label="Toggle menu" className="p-1">
             {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>

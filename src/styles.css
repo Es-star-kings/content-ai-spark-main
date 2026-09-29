@@ -156,3 +156,68 @@
 @utility shadow-elegant { box-shadow: var(--shadow-elegant); }
 @utility shadow-card { box-shadow: var(--shadow-card); }
 @utility shadow-glow { box-shadow: var(--shadow-glow); }
+
+/* ContentNaija visual layer: dark mode grid + subtle ambient motion. */
+.theme-surface {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+}
+
+.dark .theme-surface {
+  background-image:
+    linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px),
+    radial-gradient(circle at 15% 10%, rgba(16,185,129,0.12), transparent 30%),
+    radial-gradient(circle at 85% 25%, rgba(16,185,129,0.08), transparent 28%);
+  background-size: 44px 44px, 44px 44px, 100% 100%, 100% 100%;
+}
+
+.dark .theme-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(120deg, transparent 0%, rgba(110,231,183,0.05) 45%, transparent 70%);
+  background-size: 220% 100%;
+  animation: contentnaija-scan 12s ease-in-out infinite;
+}
+
+.theme-surface main,
+.theme-surface > header,
+.theme-surface > aside,
+.theme-surface > div {
+  position: relative;
+}
+
+.theme-surface a,
+.theme-surface button,
+.theme-surface [role="button"] {
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease, background-color 180ms ease, color 180ms ease;
+}
+
+.theme-surface a:hover,
+.theme-surface button:hover,
+.theme-surface [role="button"]:hover {
+  transform: translateY(-1px);
+}
+
+.dark .theme-surface .border-border:hover {
+  border-color: color-mix(in oklab, var(--primary) 55%, var(--border));
+}
+
+@keyframes contentnaija-scan {
+  0%, 100% { background-position: 0% 0%; }
+  50% { background-position: 100% 0%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dark .theme-surface::before { animation: none; }
+  .theme-surface a,
+  .theme-surface button,
+  .theme-surface [role="button"] { transition: none; }
+  .theme-surface a:hover,
+  .theme-surface button:hover,
+  .theme-surface [role="button"]:hover { transform: none; }
+}

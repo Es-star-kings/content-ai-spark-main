@@ -8,6 +8,7 @@ import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getMyRoles, listBrands, getProfile } from "@/lib/generators.functions";
 import { LanguageSelector } from "@/components/LanguageSelector";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 
 export const Route = createFileRoute("/_authenticated")({
@@ -73,7 +74,7 @@ function AuthedLayout() {
   }
 
   return (
-    <div className="flex min-h-screen bg-muted/20">
+    <div className="theme-surface flex min-h-screen bg-muted/20">
       <aside className="hidden w-64 shrink-0 border-r border-border bg-sidebar p-4 md:flex md:flex-col">
         <Link to="/" className="flex items-center gap-2 px-2 py-2">
           <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-primary">
@@ -103,9 +104,12 @@ function AuthedLayout() {
           ))}
         </nav>
 
-        <Button variant="ghost" size="sm" onClick={signOut} className="justify-start gap-2">
+        <div className="mt-2 flex items-center gap-1 rounded-lg border border-border bg-background/50 p-1">
+          <ThemeToggle compact />
+          <Button variant="ghost" size="sm" onClick={signOut} className="justify-start gap-2 flex-1">
           <LogOut className="h-4 w-4" /> Sign out
         </Button>
+        </div>
       </aside>
 
       <div className="flex w-full flex-col">
@@ -160,6 +164,7 @@ function AuthedLayout() {
           </div>
           <div className="flex shrink-0 items-center gap-1">
             <LanguageSelector compact />
+            <ThemeToggle compact />
             {activeBrand && (
               <Link to="/brands" className="hidden items-center gap-1.5 rounded-full border border-border px-2 py-1 text-[11px] xs:flex">
                 <span className="h-2 w-2 rounded-full" style={{ background: activeBrand.brand_color || "#10B981" }} />
