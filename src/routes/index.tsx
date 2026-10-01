@@ -11,28 +11,15 @@ import { Footer } from "@/components/landing/Footer";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "ContentNaija AI — Nigerian Social Media Content Generator" },
-      { name: "description", content: "Generate Instagram captions, WhatsApp campaigns and content calendars built for Nigerian businesses. Start free." },
-      { property: "og:title", content: "ContentNaija AI — Nigerian Social Media Content Generator" },
-      { property: "og:description", content: "Create high-converting, localized marketing content in seconds." },
+      { title: "ContentNaija AI — Nigerian Marketing Workspace" },
+      { name: "description", content: "Create Nigerian marketing content, WhatsApp campaigns, ads, video plans and growth strategies with ContentNaija AI." },
+      { property: "og:title", content: "ContentNaija AI — Nigerian Marketing Workspace" },
+      { property: "og:description", content: "Create, market and grow with AI built for Nigerian businesses." },
     ],
   }),
   component: Index,
 });
 
 function Index() {
-  return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <main>
-        <Hero />
-        <Features />
-        <Templates />
-        <Testimonials />
-        <Pricing />
-        <FAQ />
-      </main>
-      <Footer />
-    </div>
-  );
+  return <div className="theme-surface min-h-screen bg-background"><Navbar /><main><Hero /><Features /><Templates /><Testimonials /><Pricing /><FAQ /></main><Footer /></div>;
 }

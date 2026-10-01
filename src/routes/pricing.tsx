@@ -5,13 +5,14 @@ import { MarketingShell, CtaStrip } from "@/components/marketing/MarketingShell"
 import { Button } from "@/components/ui/button";
 import { initializePaystackPayment } from "@/lib/generators.functions";
 import { supabase } from "@/integrations/supabase/client";
-import { Check, Sparkles } from "lucide-react";
+import { Check, Sparkles, Crown } from "lucide-react";
+import { marketingPlans } from "@/lib/marketing-plans";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
       { title: "Pricing — ContentNaija AI" },
-      { name: "description", content: "Simple pricing for Nigerian brands. Start free with 20 generations a month. Upgrade for unlimited captions, WhatsApp, flyers and images." },
+      { name: "description", content: "Simple pricing for Nigerian businesses. Start free, then unlock the full ContentNaija marketing workspace." },
       { property: "og:title", content: "Pricing — ContentNaija AI" },
       { property: "og:description", content: "Simple, naira-friendly plans for Nigerian small businesses and agencies." },
       { property: "og:url", content: "https://contentnaija-ai-spark.vercel.app/pricing" },
@@ -24,10 +25,10 @@ export const Route = createFileRoute("/pricing")({
         "@context": "https://schema.org",
         "@type": "Product",
         name: "ContentNaija AI",
-        description: "AI content generation for Nigerian small businesses and agencies.",
+        description: "AI marketing workspace for Nigerian small businesses and agencies.",
         offers: [
           { "@type": "Offer", name: "Free", price: "0", priceCurrency: "NGN" },
-          { "@type": "Offer", name: "Growth", price: "9900", priceCurrency: "NGN" },
+          { "@type": "Offer", name: "Pro", price: "9900", priceCurrency: "NGN" },
           { "@type": "Offer", name: "Agency", price: "29900", priceCurrency: "NGN" },
         ],
       }),
@@ -35,42 +36,6 @@ export const Route = createFileRoute("/pricing")({
   }),
   component: PricingPage,
 });
-
-const plans = [
-  {
-    name: "Free",
-    tier: "free" as const,
-    monthlyPrice: "₦0",
-    yearlyPrice: "₦0",
-    period: "forever",
-    tag: "For testing the waters",
-    features: ["20 generations / month", "Instagram captions & WhatsApp broadcasts", "1 brand kit", "History & basic exports"],
-    ctaLabel: "Start free",
-    highlight: false,
-  },
-  {
-    name: "Pro",
-    tier: "pro" as const,
-    monthlyPrice: "₦9,900",
-    yearlyPrice: "₦99,000",
-    period: "/month",
-    tag: "For serious solo creators",
-    features: ["500 generations / month", "All generators (flyers, calendar, images)", "3 brand kits", "Scheduling & shareable links", "Priority AI queue"],
-    ctaLabel: "Upgrade to Pro",
-    highlight: true,
-  },
-  {
-    name: "Agency",
-    tier: "agency" as const,
-    monthlyPrice: "₦29,900",
-    yearlyPrice: "₦299,000",
-    period: "/month",
-    tag: "For teams & agencies",
-    features: ["Unlimited generations", "Unlimited brand kits", "Team workspaces & seats", "Client sharing", "Priority support"],
-    ctaLabel: "Upgrade to Agency",
-    highlight: false,
-  },
-];
 
 function PricingPage() {
   const navigate = useNavigate();
@@ -101,13 +66,15 @@ function PricingPage() {
 
   return (
     <MarketingShell>
-      <section className="mx-auto max-w-6xl px-4 pt-16 pb-8 sm:px-6 sm:pt-24">
+      <section className="relative overflow-hidden border-b border-border bg-gradient-hero px-4 pt-16 pb-10 sm:px-6 sm:pt-24">
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,hsl(var(--border)/.35)_1px,transparent_1px),linear-gradient(to_bottom,hsl(var(--border)/.35)_1px,transparent_1px)] bg-[size:32px_32px] opacity-45 dark:opacity-20" />
+        <div className="relative mx-auto max-w-6xl">
         <div className="mx-auto max-w-2xl text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
             <Sparkles className="h-3.5 w-3.5" /> Naira-friendly pricing
           </span>
           <h1 className="mt-4 text-3xl font-bold sm:text-5xl">Pricing that fits Nigerian businesses</h1>
-          <p className="mt-4 text-muted-foreground">Start free. Upgrade when your content is doing the work of a small team.</p>
+          <p className="mt-4 text-muted-foreground">Start free. Upgrade when you need more creation power, growth intelligence and workflow capacity.</p>
         </div>
 
         <div className="mt-8 flex justify-center">
@@ -130,7 +97,7 @@ function PricingPage() {
         </div>
 
         <div className="mt-10 grid gap-6 md:grid-cols-3">
-          {plans.map((p) => (
+          {marketingPlans.map((p) => (
             <div key={p.name} className={`rounded-2xl border p-6 shadow-card ${p.highlight ? "border-primary bg-primary/5" : "border-border bg-card"}`}>
               {p.highlight && <span className="mb-3 inline-block rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary-foreground">Most popular</span>}
               <h3 className="text-lg font-semibold">{p.name}</h3>
@@ -168,9 +135,20 @@ function PricingPage() {
           ))}
         </div>
 
-        <p className="mt-8 text-center text-xs text-muted-foreground">
-          Prices in NGN. All plans include our Nigerian voice models and brand-context AI.
-        </p>
+        <div className="mx-auto mt-8 max-w-3xl text-center text-xs leading-relaxed text-muted-foreground">
+          <p>Prices are in NGN. Annual billing: Pro ₦99,000/year and Agency ₦299,000/year.</p>
+          <p className="mt-2">The feature list above mirrors the current app entitlements. Availability of individual AI capabilities can change during rollout.</p>
+        </div>
+      </div>
+      </section>
+      <section className="border-b border-border py-14">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="rounded-2xl border border-border bg-card/80 p-5 shadow-card"><p className="text-xs font-bold uppercase tracking-wider text-primary">Free</p><p className="mt-2 font-semibold">Create your first content</p><p className="mt-1 text-sm text-muted-foreground">20 monthly generations plus core Instagram and WhatsApp tools.</p></div>
+            <div className="rounded-2xl border border-primary/30 bg-primary/5 p-5 shadow-card"><p className="text-xs font-bold uppercase tracking-wider text-primary">Pro</p><p className="mt-2 font-semibold">Run the full marketing workflow</p><p className="mt-1 text-sm text-muted-foreground">Creation, ads, customer conversations, growth intelligence and scheduling.</p></div>
+            <div className="rounded-2xl border border-border bg-card/80 p-5 shadow-card"><p className="text-xs font-bold uppercase tracking-wider text-primary">Agency</p><p className="mt-2 font-semibold">Operate as a team</p><p className="mt-1 text-sm text-muted-foreground">Unlimited generation, multi-brand workspaces, client sharing and advanced analytics.</p></div>
+          </div>
+        </div>
       </section>
       <CtaStrip />
     </MarketingShell>

@@ -1,71 +1,40 @@
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { Check } from "lucide-react";
+import { Check, Crown, Sparkles } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-
-const plans = [
-  {
-    name: "Free", price: "₦0", period: "forever",
-    tag: "For testing the waters",
-    features: ["20 generations / month", "Instagram captions & WhatsApp broadcasts", "1 brand kit", "History & basic exports"],
-    cta: "Start Free", highlight: false,
-  },
-  {
-    name: "Growth", price: "₦9,900", period: "/month",
-    tag: "For serious solo creators",
-    features: ["500 generations / month", "All generators (flyers, calendar, images)", "3 brand kits", "Scheduling & shareable links", "Priority AI queue"],
-    cta: "Start Growth", highlight: true,
-  },
-  {
-    name: "Agency", price: "₦29,900", period: "/month",
-    tag: "For teams & agencies",
-    features: ["Unlimited generations", "Unlimited brand kits", "Team workspaces & seats", "Client sharing", "Priority support"],
-    cta: "Talk to us", highlight: false,
-  },
-];
+import { marketingPlans } from "@/lib/marketing-plans";
 
 export function Pricing() {
   const { t } = useI18n();
   return (
-    <section id="pricing" className="border-t border-border bg-muted/30 py-20 sm:py-28">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-semibold uppercase tracking-wider text-primary">{t("pricing.eyebrow")}</p>
-          <h2 className="mt-2 text-3xl font-bold sm:text-4xl">{t("pricing.title")}</h2>
-          <p className="mt-4 text-muted-foreground">{t("pricing.subtitle")}</p>
+    <section id="pricing" className="relative overflow-hidden border-t border-border bg-muted/20 py-20 sm:py-28">
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,hsl(var(--border)/.35)_1px,transparent_1px),linear-gradient(to_bottom,hsl(var(--border)/.35)_1px,transparent_1px)] bg-[size:32px_32px] opacity-45 dark:opacity-20" />
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-3xl text-center">
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">{t("pricing.eyebrow")}</p>
+          <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-5xl">The tools you need, at the stage you need them.</h2>
+          <p className="mt-4 text-muted-foreground sm:text-lg">Start free. Upgrade for the full marketing workspace, then add team capacity when your operation grows.</p>
         </div>
 
-        <div className="mt-14 grid gap-5 md:grid-cols-3">
-          {plans.map((p) => (
-            <div
-              key={p.name}
-              className={`relative rounded-2xl border bg-card p-6 shadow-card transition hover:-translate-y-1 ${p.highlight ? "border-primary shadow-elegant" : "border-border"}`}
-            >
-              {p.highlight && (
-                <span className="absolute -top-3 left-6 rounded-full bg-gradient-primary px-3 py-1 text-xs font-semibold text-primary-foreground">Most popular</span>
-              )}
-              <h3 className="text-lg font-semibold">{p.name}</h3>
-              <p className="text-xs text-muted-foreground">{p.tag}</p>
-              <div className="mt-3 flex items-baseline gap-1">
-                <span className="text-3xl font-bold">{p.price}</span>
-                <span className="text-sm text-muted-foreground">{p.period}</span>
+        <div className="mt-12 grid gap-5 lg:grid-cols-3">
+          {marketingPlans.map((p) => (
+            <article key={p.name} className={`relative flex h-full flex-col overflow-hidden rounded-3xl border bg-card/90 p-6 shadow-card backdrop-blur transition duration-300 hover:-translate-y-1 sm:p-7 ${p.highlight ? "border-primary/60 shadow-elegant" : "border-border"}`}>
+              {p.highlight && <span className="absolute right-5 top-5 inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-primary-foreground"><Crown className="h-3 w-3" /> Popular</span>}
+              <div className="flex items-center gap-2"><h3 className="text-xl font-bold">{p.name}</h3>{p.highlight && <Sparkles className="h-4 w-4 text-primary" />}</div>
+              <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-primary">{p.tag}</p>
+              <p className="mt-4 min-h-10 text-sm leading-relaxed text-muted-foreground">{p.description}</p>
+              <div className="mt-5 flex items-end gap-1"><span className="text-4xl font-black">{p.monthlyPrice}</span><span className="pb-1 text-sm text-muted-foreground">{p.period}</span></div>
+              <div className="mt-5 rounded-2xl border border-border bg-muted/30 p-4">
+                {p.highlights.map((f) => <div key={f} className="flex items-start gap-2 py-1 text-sm"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>{f}</span></div>)}
               </div>
-              <ul className="mt-6 space-y-3 text-sm">
-                {p.features.map((f) => (
-                  <li key={f} className="flex items-start gap-2">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                    <span>{f}</span>
-                  </li>
-                ))}
+              <ul className="mt-5 flex-1 space-y-2.5 text-sm text-muted-foreground">
+                {p.features.map((f) => <li key={f} className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span>{f}</span></li>)}
               </ul>
-              <Link to="/auth" search={{ mode: "register" }}>
-                <Button className={`mt-8 w-full ${p.highlight ? "bg-gradient-primary text-primary-foreground" : ""}`} variant={p.highlight ? "default" : "outline"}>
-                  {p.cta}
-                </Button>
-              </Link>
-            </div>
+              <Link to="/auth" search={{ mode: "register" }} className="mt-7 block"><Button className={`h-11 w-full ${p.highlight ? "bg-gradient-primary text-primary-foreground shadow-elegant" : ""}`} variant={p.highlight ? "default" : "outline"}>{p.ctaLabel}</Button></Link>
+            </article>
           ))}
         </div>
+        <p className="mx-auto mt-7 max-w-3xl text-center text-xs leading-relaxed text-muted-foreground">Annual billing is available on the full pricing page. AI Image Generator is included in Pro as a product feature; availability depends on the current rollout.</p>
       </div>
     </section>
   );
