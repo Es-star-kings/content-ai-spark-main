@@ -1,11 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
 import { MarketingShell, CtaStrip } from "@/components/marketing/MarketingShell";
 import { Button } from "@/components/ui/button";
-import { initializePaystackPayment } from "@/lib/generators.functions";
 import { supabase } from "@/integrations/supabase/client";
-import { Check, Sparkles, Crown } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
 import { marketingPlans } from "@/lib/marketing-plans";
 
 export const Route = createFileRoute("/pricing")({
@@ -39,9 +37,7 @@ export const Route = createFileRoute("/pricing")({
 
 function PricingPage() {
   const navigate = useNavigate();
-  const startCheckout = useServerFn(initializePaystackPayment);
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly");
-  const [checkingOut, setCheckingOut] = useState<string | null>(null);
 
   const handleUpgrade = async (tier: "pro" | "agency") => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -50,18 +46,10 @@ function PricingPage() {
       return;
     }
 
-    try {
-      setCheckingOut(tier);
-      const result = await startCheckout({ data: { tier, billingCycle } });
-      if (result.authorizationUrl) {
-        window.location.assign(result.authorizationUrl);
-      }
-    } catch (error) {
-      console.error(error);
-      alert(error instanceof Error ? error.message : "Unable to start payment.");
-    } finally {
-      setCheckingOut(null);
-    }
+    navigate({
+      to: "/checkout",
+      search: { plan: tier, billing: billingCycle },
+    });
   };
 
   return (
@@ -118,9 +106,8 @@ function PricingPage() {
                     className={`w-full ${p.highlight ? "bg-gradient-primary text-primary-foreground" : ""}`}
                     variant={p.highlight ? "default" : "outline"}
                     onClick={() => handleUpgrade(p.tier as "pro" | "agency")}
-                    disabled={checkingOut !== null}
                   >
-                    {checkingOut === p.tier ? "Preparing checkout…" : p.ctaLabel}
+                    {p.ctaLabel}
                   </Button>
                 )}
               </div>
