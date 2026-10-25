@@ -15,10 +15,13 @@ export const withGenerationCredit = createMiddleware({ type: "function" })
       userId: string;
     };
 
+    // One unique key per generation. The database records it when the credit
+    // is consumed, and a refund only works for this exact key (once).
     const operationKey = `gen:${userId}:${crypto.randomUUID()}`;
 
     const { data, error } = await supabase.rpc("consume_generation_credit", {
       _user_id: userId,
+      _operation_key: operationKey,
     });
 
     if (error) {
@@ -53,8 +56,13 @@ export const withGenerationCredit = createMiddleware({ type: "function" })
         },
       });
     } catch (err) {
+      // Refunds are server-only: the database no longer lets a logged-in
+      // user call refund_generation_credit, so use the admin client here.
       try {
-        const { error: refundError } = await supabase.rpc(
+        const { supabaseAdmin } = await import(
+          "@/integrations/supabase/client.server"
+        );
+        const { error: refundError } = await supabaseAdmin.rpc(
           "refund_generation_credit",
           {
             _user_id: userId,
@@ -63,10 +71,7 @@ export const withGenerationCredit = createMiddleware({ type: "function" })
         );
 
         if (refundError) {
-          console.error(
-            "Credit refund failed:",
-            refundError,
-          );
+          console.error("Credit refund failed:", refundError);
         }
       } catch (refundError) {
         console.error("Credit refund failed:", refundError);
