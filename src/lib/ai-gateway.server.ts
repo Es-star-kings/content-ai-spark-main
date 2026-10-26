@@ -54,9 +54,9 @@ export async function chatCompletion(opts: {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 60_000);
     try {
-      const res = await fetch(`${GEMINI_BASE}/${model}:generateContent?key=${key}`, {
+      const res = await fetch(`${GEMINI_BASE}/${model}:generateContent`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: payload,
         signal: controller.signal,
       });
